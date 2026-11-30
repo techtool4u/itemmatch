@@ -1,4 +1,6 @@
 import { addWin, newCards, type CardState } from "./cards";
+import { clubActive, newClub, type ClubState } from "./club";
+import { addRaceWin, type RaceState } from "./race";
 import { BOOSTERS, CONFIG, type BoosterId, type ProductContents, type RewardedPlacement } from "./config";
 import { currentPass, newPass, ticketsForWin, type PassState } from "./pass";
 
@@ -27,6 +29,11 @@ export interface SaveData {
   pass: PassState;
   cards: CardState;
   settings: Settings;
+  club: ClubState;
+  /** The weekly race the player joined, if any. */
+  race: RaceState | null;
+  /** When this save last changed, for picking between device and cloud copies. */
+  savedAt: number;
 }
 
 export function newSave(now: number): SaveData {
@@ -47,7 +54,15 @@ export function newSave(now: number): SaveData {
     pass: newPass(now),
     cards: newCards(),
     settings: { sound: true, music: true, haptics: true },
+    club: newClub(),
+    race: null,
+    savedAt: 0,
   };
+}
+
+/** Remove Ads bought, or an active Pantry Club. */
+export function adFree(s: SaveData, now: number): boolean {
+  return s.removeAds || clubActive(s.club, now);
 }
 
 const regenMs = CONFIG.lives.regenMinutes * 60 * 1000;
@@ -99,7 +114,7 @@ export function useBooster(s: SaveData, id: BoosterId): SaveData | null {
 export function grant(s: SaveData, c: ProductContents, now: number): SaveData {
   const boosters = { ...s.boosters };
   for (const id of BOOSTERS) boosters[id] += c.boosters?.[id] ?? 0;
-  const pass = currentPass(s.pass, now);
+  const pass = currentPass(s.pass, now, clubActive(s.club, now));
   return {
     ...s,
     coins: s.coins + (c.coins ?? 0),
@@ -121,7 +136,7 @@ export function starsFor(secondsLeft: number, total: number): number {
 
 /** A win pays coins, unlocks the next level, earns pass tickets and moves the card pack meter. */
 export function completeLevel(s: SaveData, level: number, stars: number, now: number): SaveData {
-  const pass = currentPass(s.pass, now);
+  const pass = currentPass(s.pass, now, clubActive(s.club, now));
   return {
     ...s,
     level: Math.max(s.level, level + 1),
@@ -129,6 +144,7 @@ export function completeLevel(s: SaveData, level: number, stars: number, now: nu
     stars: { ...s.stars, [level]: Math.max(stars, s.stars[level] ?? 0) },
     pass: { ...pass, tickets: pass.tickets + ticketsForWin(stars) },
     cards: addWin(s.cards),
+    race: s.race ? addRaceWin(s.race, now) : null,
   };
 }
 

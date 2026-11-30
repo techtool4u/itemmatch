@@ -1,5 +1,5 @@
 import { CONFIG, type RewardedPlacement } from "./config";
-import type { SaveData } from "./economy";
+import { adFree, type SaveData } from "./economy";
 
 export function dayKey(now: number): string {
   const d = new Date(now);
@@ -32,11 +32,11 @@ export function canShowInterstitial(
   now: number,
   watchedRewardedThisScreen: boolean,
 ): boolean {
-  if (s.removeAds || watchedRewardedThisScreen) return false;
+  if (adFree(s, now) || watchedRewardedThisScreen) return false;
   if (levelJustPlayed < CONFIG.ads.interstitialFromLevel) return false;
   return now - s.lastInterstitialAt >= CONFIG.ads.interstitialMinGapMs;
 }
 
-export function showsBanner(s: SaveData): boolean {
-  return !s.removeAds;
+export function showsBanner(s: SaveData, now = Date.now()): boolean {
+  return !adFree(s, now);
 }

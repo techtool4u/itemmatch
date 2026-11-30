@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly VITE_ADMOB_ANDROID_BANNER?: string;
   readonly VITE_ADMOB_ANDROID_INTERSTITIAL?: string;
   readonly VITE_ADMOB_ANDROID_REWARDED?: string;
+  /** Comma list of sign-in providers set up in Firebase: "google", "apple". */
+  readonly VITE_FIREBASE_SIGNIN?: string;
   readonly [key: string]: string | boolean | undefined;
 }
 

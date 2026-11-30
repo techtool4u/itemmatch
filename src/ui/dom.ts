@@ -20,6 +20,7 @@ export function fmtClock(totalSeconds: number): string {
 
 export function fmtWait(ms: number): string {
   const m = Math.ceil(ms / 60000);
+  if (m >= 24 * 60) return `${Math.floor(m / 1440)}d ${Math.floor((m % 1440) / 60)}h`;
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
 }
 

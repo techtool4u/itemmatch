@@ -3,7 +3,7 @@
  * Firebase Remote Config so prices, caps and difficulty can change without
  * an app update; these values are the defaults.
  */
-export const CONFIG = {
+export const CONFIG: GameConfig = {
   lives: { max: 5, regenMinutes: 30, refillCoins: 600 },
   rewards: { winCoins: 40, tripleMultiplier: 3, freeCoinsAd: 50 },
   continues: { seconds: 60, adSeconds: 30, coinCosts: [900, 1400, 1900] },
@@ -16,7 +16,20 @@ export const CONFIG = {
     rewardedDailyCapPerPlacement: 15,
     freeCoinsDailyCap: 5,
   },
-} as const;
+};
+
+export interface GameConfig {
+  lives: { max: number; regenMinutes: number; refillCoins: number };
+  rewards: { winCoins: number; tripleMultiplier: number; freeCoinsAd: number };
+  continues: { seconds: number; adSeconds: number; coinCosts: number[] };
+  boosters: { buyBundle: number; bundleCoins: number; freezeSeconds: number };
+  startingBoosters: { hint: number; shuffle: number; freeze: number; magnet: number };
+  startingCoins: number;
+  ads: { interstitialFromLevel: number; interstitialMinGapMs: number; rewardedDailyCapPerPlacement: number; freeCoinsDailyCap: number };
+}
+
+/** Links shown with the subscription, required by the stores. Fill in before release. */
+export const LEGAL = { termsUrl: "", privacyUrl: "" };
 
 export type BoosterId = "hint" | "shuffle" | "freeze" | "magnet";
 export const BOOSTERS: BoosterId[] = ["hint", "shuffle", "freeze", "magnet"];
@@ -45,7 +58,7 @@ export interface Product {
   description: string;
   /** Display price; the real one comes from the store at runtime. */
   price: string;
-  type: "consumable" | "non_consumable";
+  type: "consumable" | "non_consumable" | "subscription";
   oneTime?: boolean;
   tag?: string;
   contents: ProductContents;
@@ -91,6 +104,14 @@ export const PRODUCTS: Product[] = [
     price: "$7.99",
     type: "consumable",
     contents: { passGold: true },
+  },
+  {
+    id: "club_monthly",
+    title: "Pantry Club",
+    description: "No ads, 300 coins and 1 hour of unlimited lives every day, Pass Gold included",
+    price: "$9.99",
+    type: "subscription",
+    contents: {},
   },
   { id: "booster_chest", title: "Booster Chest", description: "5 of every booster", price: "$4.99", type: "consumable", contents: { boosters: all(5) } },
 ];

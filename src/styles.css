@@ -277,6 +277,33 @@ svg { display: block; overflow: visible; }
 .setdone { color: #1a8f47; font-weight: 700; font-size: 14px; }
 .odds { margin: 2px 4px 8px; font: 400 11px/1.4 system-ui, sans-serif; color: #8a6a55; text-align: center; }
 
+/* Pantry Club */
+.ev.member { box-shadow: 0 4px 0 #f0c45a, 0 0 0 3px #ffd36b, 0 6px 10px rgba(120, 60, 20, .15); }
+.hero.club { background: linear-gradient(160deg, #fff6c9, #ffd36b 55%, #ff9f43); }
+.perks { list-style: none; margin: 0; padding: 12px 14px; background: #fff; border-radius: 16px; color: var(--ink); display: flex; flex-direction: column; gap: 8px; box-shadow: 0 4px 0 #efd3ba; }
+.perks li { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.perks .tiny { width: 18px; height: 18px; background: #22b45a; border-radius: 50%; padding: 3px; }
+.legal { margin: 0; font: 400 11px/1.45 system-ui, sans-serif; color: #8a6a55; text-align: center; }
+.legal a { color: #7b5cf0; }
+.clubrow { width: 100%; text-align: left; background: linear-gradient(160deg, #fff6c9, #ffe39a) !important; }
+.price.gold { background: linear-gradient(#ffe066, #ffa21c); box-shadow: 0 3px 0 #d07a00; }
+
+/* Weekly Race */
+.shopbody.center { align-items: center; text-align: center; }
+.ptxt.dark { color: var(--ink); }
+.center { text-align: center; }
+.rprizes { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.rprize { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 12px; padding: 7px 12px; color: var(--ink); font-size: 14px; box-shadow: 0 3px 0 #efd3ba; }
+.rprize span { display: flex; align-items: center; gap: 5px; font: 500 13px system-ui, sans-serif; }
+.rlist { display: flex; flex-direction: column; gap: 8px; }
+.rrow { display: grid; grid-template-columns: 22px 36px 1fr 44px; align-items: center; gap: 8px; background: #fff; border-radius: 14px; padding: 8px 10px; color: var(--ink); box-shadow: 0 3px 0 #efd3ba; }
+.rrow.you { background: linear-gradient(160deg, #eafff1, #c9f5d9); box-shadow: 0 3px 0 #9fdcb5; }
+.rpos { font-size: 18px; text-align: center; color: #c0602a; }
+.rname { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 14px; }
+.rname span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rwins { text-align: right; font-size: 14px; }
+.side { gap: 16px; }
+
 /* Test ads and purchases */
 .fake-ad { position: absolute; inset: 0; z-index: 100; background: #15121a; display: grid; place-items: center; padding: 24px; }
 .fake-ad-card { width: 100%; max-width: 320px; background: #fff; border-radius: 20px; padding: 22px 18px; color: #333; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }

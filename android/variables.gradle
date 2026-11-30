@@ -1,4 +1,6 @@
 ext {
+    // Google sign-in for cloud save (Capacitor Firebase Authentication)
+    rgcfaIncludeGoogle = true
     minSdkVersion = 24
     compileSdkVersion = 36
     targetSdkVersion = 36

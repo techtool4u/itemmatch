@@ -7,11 +7,19 @@ import {
   grant,
   hasUnlimitedLives,
   nextLifeIn,
+  adFree,
   spendCoins,
   tickLives,
   type SaveData,
 } from "../meta/economy";
 import { load, save } from "../meta/storage";
+import { CLUB, clubActive, dailyGift, dailyGiftDue, dayOf } from "../meta/club";
+import { pickSave } from "../meta/cloud";
+import { applyOverrides } from "../meta/remoteConfig";
+import { setSaveListener } from "../meta/storage";
+import { NoBackend, type Backend } from "../services/firebase";
+import { openClub } from "./club";
+import { openRace, raceNeedsAttention } from "./race";
 import { claimableCount, currentPass } from "../meta/pass";
 import type { AdService } from "../services/ads";
 import { Haptic, Sound, type Buzz, type Sfx } from "../services/feedback";
@@ -44,6 +52,7 @@ export class App {
     readonly ads: AdService,
     readonly iap: IapService,
     readonly native = false,
+    readonly analytics: Backend = new NoBackend(),
   ) {
     this.data = load(Date.now());
     this.applySettings();
@@ -53,6 +62,67 @@ export class App {
     });
     const jump = Number(new URLSearchParams(location.search).get("level"));
     if (jump > 0) this.data = { ...this.data, level: Math.floor(jump) };
+    // Cloud save: push at most every 15 seconds, and right away when the app goes to the background.
+    setSaveListener(() => this.scheduleCloudSave());
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.flushCloudSave();
+    });
+  }
+
+  private cloudTimer = 0;
+  private scheduleCloudSave(): void {
+    if (!this.analytics.enabled || this.cloudTimer) return;
+    this.cloudTimer = window.setTimeout(() => this.flushCloudSave(), 15000);
+  }
+
+  private flushCloudSave(): void {
+    window.clearTimeout(this.cloudTimer);
+    this.cloudTimer = 0;
+    if (this.analytics.enabled) void this.analytics.saveCloud(this.data);
+  }
+
+  /** Remote config, subscription status and cloud save, done while the loading screen shows. */
+  async startup(): Promise<void> {
+    const cfg = await withTimeout(this.analytics.fetchConfig(), 4000);
+    if (cfg) applyOverrides(cfg);
+    await this.syncClub();
+    const cloud = await withTimeout(this.analytics.loadCloud(), 4000);
+    if (cloud && pickSave(this.data, cloud) === "cloud") this.adoptSave(cloud);
+  }
+
+  /** Replace this phone's progress with a save from the cloud. */
+  adoptSave(cloud: SaveData): void {
+    this.data = { ...load(this.now()), ...cloud };
+    save(this.data);
+    this.applySettings();
+  }
+
+  async syncClub(): Promise<void> {
+    const expiry = await withTimeout(this.iap.subscriptionExpiry(), 4000);
+    if (expiry !== null && expiry !== undefined && expiry !== this.data.club.activeUntil) {
+      this.update((s) => ({ ...s, club: { ...s.club, activeUntil: expiry } }));
+    }
+  }
+
+  /** Buy Pantry Club. The test store has no renewal, so it grants one period. */
+  async buyClub(): Promise<boolean> {
+    const r = await this.iap.purchase(CLUB.productId);
+    if (!r.ok) return false;
+    const expiry = await this.iap.subscriptionExpiry();
+    const until = expiry ?? this.now() + CLUB.testPeriodDays * 86400000;
+    this.update((s) => ({ ...s, club: { ...s.club, activeUntil: until } }));
+    this.analytics.log("club_subscribe", {});
+    this.fx("unlock", "success");
+    this.toast("Welcome to Pantry Club!");
+    this.claimClubGift();
+    return true;
+  }
+
+  /** Pantry Club daily gift, given automatically on the home screen. */
+  claimClubGift(): void {
+    if (!dailyGiftDue(this.data.club, this.now())) return;
+    this.update((s) => grant({ ...s, club: { ...s.club, lastDaily: dayOf(this.now()) } }, dailyGift, this.now()));
+    this.toast(`Club gift: +${CLUB.dailyCoins} coins and ${CLUB.dailyUnlimitedLivesMinutes} min unlimited lives`);
   }
 
   now(): number {
@@ -73,8 +143,9 @@ export class App {
 
   /** Apply a change to the save. A null result means "not allowed" (e.g. not enough coins). */
   update(fn: (s: SaveData) => SaveData | null): boolean {
-    const next = fn(tickLives(this.data, this.now()));
-    if (!next) return false;
+    const res = fn(tickLives(this.data, this.now()));
+    if (!res) return false;
+    const next = { ...res, savedAt: this.now() };
     this.data = next;
     save(next);
     this.refreshHud();
@@ -90,7 +161,7 @@ export class App {
     this.screen = node;
     this.root.appendChild(node);
     // The banner lives on the home screen only.
-    if (node.classList.contains("home") && showsBanner(this.data)) this.ads.showBanner();
+    if (node.classList.contains("home") && showsBanner(this.data, this.now())) this.ads.showBanner();
     else this.ads.hideBanner();
   }
 
@@ -100,7 +171,7 @@ export class App {
       <div class="mwrap">${MASCOT_SVG}${icon("soda", "fl f1")}${icon("bear", "fl f2")}${icon("lollyP", "fl f3")}${icon("gift", "fl f4")}</div>
       <div class="loadbar"><i></i></div><div class="loadtxt">Stocking the shelves…</div>`;
     this.mount(s);
-    await wait(1100);
+    await Promise.all([wait(1100), this.startup().catch(() => undefined)]);
     this.showHome();
   }
 
@@ -112,11 +183,13 @@ export class App {
       <div class="homemid">
         <div class="side l">
           <button class="ev" data-act="pass">${icon("ticket", "evi")}<small>Pass</small><span class="evb" data-badge="pass" hidden></span></button>
+          <button class="ev" data-act="race">${icon("trophy", "evi")}<small>Race</small><span class="evb" data-badge="race" hidden>!</span></button>
           <button class="ev" data-act="freecoins">${icon("coin", "evi")}<small>Free</small><span class="evb">AD</span></button>
         </div>
         <div class="side r">
           <button class="ev" data-act="cards">${icon("cards", "evi")}<small>Cards</small><span class="evb" data-badge="cards" hidden></span></button>
-          ${this.data.removeAds ? "" : `<button class="ev" data-act="shop">${icon("noads", "evi")}<small>No ads</small><span class="evb">%</span></button>`}
+          <button class="ev${clubActive(this.data.club, this.now()) ? " member" : ""}" data-act="club">${icon("star", "evi")}<small>Club</small></button>
+          ${adFree(this.data, this.now()) ? "" : `<button class="ev" data-act="shop">${icon("noads", "evi")}<small>No ads</small><span class="evb">%</span></button>`}
         </div>
         <div class="shopsign">Pip's Corner Shop</div>
         <div class="mini-cab">${["soda", "milk", "canO", "juice"].map((k) => `<div class="comp"><div class="fr">${[0, 1, 2].map(() => `<span>${icon(k)}</span>`).join("")}</div></div>`).join("")}</div>
@@ -125,7 +198,7 @@ export class App {
       <div class="lvcard"><div class="lvrow"><b>Level ${lvl}</b>${lvl % 5 === 0 ? '<span class="hardtag">HARD</span>' : ""}</div>
         <div class="dots">${[1, 2, 3, 4, 5].map((i) => `<i class="${i < (lvl % 5 || 5) ? "d" : i === (lvl % 5 || 5) ? "c" : ""}"></i>`).join("")}${icon("chest", "dchest")}</div></div>
       <div class="playwrap"><button class="btn green big" data-act="play">Play</button></div>
-      <div class="banner"${showsBanner(this.data) ? "" : " hidden"}>${this.native ? "" : '<span class="adt">Ad</span> Test banner · 320×50'}</div>`;
+      <div class="banner"${showsBanner(this.data, this.now()) ? "" : " hidden"}>${this.native ? "" : '<span class="adt">Ad</span> Test banner · 320×50'}</div>`;
     s.addEventListener("click", (e) => {
       const act = (e.target as HTMLElement).closest<HTMLElement>("[data-act]")?.dataset.act;
       if (act === "play") this.play(this.data.level);
@@ -134,10 +207,13 @@ export class App {
       if (act === "lives") this.openLives();
       if (act === "pass") openPass(this);
       if (act === "cards") openAlbum(this);
-      if (act === "settings") openSettings(this);
+      if (act === "settings") void openSettings(this);
+      if (act === "race") openRace(this);
+      if (act === "club") openClub(this);
     });
     this.mount(s);
     this.refreshHud();
+    this.claimClubGift();
     window.clearInterval(this.hudTimer);
     this.hudTimer = window.setInterval(() => this.refreshHud(), 15000);
   }
@@ -172,11 +248,12 @@ export class App {
     this.root.querySelectorAll<HTMLElement>('[data-hud="coins"] b').forEach((b) => (b.textContent = fmtNum(this.data.coins)));
     const lives = this.root.querySelector<HTMLElement>('[data-hud="lives"]');
     if (lives) lives.outerHTML = this.livesChip();
-    this.root.querySelectorAll<HTMLElement>(".banner").forEach((b) => (b.hidden = !showsBanner(this.data)));
-    if (!showsBanner(this.data)) this.ads.hideBanner();
-    const passN = claimableCount(currentPass(this.data.pass, this.now()));
+    this.root.querySelectorAll<HTMLElement>(".banner").forEach((b) => (b.hidden = !showsBanner(this.data, this.now())));
+    if (!showsBanner(this.data, this.now())) this.ads.hideBanner();
+    const passN = claimableCount(currentPass(this.data.pass, this.now(), clubActive(this.data.club, this.now())));
     const cardsN = this.data.cards.packs;
     this.root.querySelectorAll<HTMLElement>('[data-badge="pass"]').forEach((b) => ((b.hidden = passN === 0), (b.textContent = String(passN))));
+    this.root.querySelectorAll<HTMLElement>('[data-badge="race"]').forEach((b) => (b.hidden = !raceNeedsAttention(this)));
     this.root.querySelectorAll<HTMLElement>('[data-badge="cards"]').forEach((b) => ((b.hidden = cardsN === 0), (b.textContent = String(cardsN))));
     this.game?.refreshBoosters();
   }
@@ -237,9 +314,14 @@ export class App {
       this.toast("No more videos today. Come back tomorrow!");
       return false;
     }
-    const ok = await this.ads.showRewarded(placement);
-    if (ok) this.update((s) => recordRewarded(s, placement, this.now()));
-    return ok;
+    const result = await this.ads.showRewarded(placement);
+    this.analytics.log("ad_rewarded", { placement, result });
+    if (result === "earned") {
+      this.update((s) => recordRewarded(s, placement, this.now()));
+      return true;
+    }
+    this.toast(result === "closed" ? "Watch to the end to get the reward" : "No video right now. Try again in a minute");
+    return false;
   }
 
   async maybeInterstitial(levelPlayed: number, watchedRewarded: boolean): Promise<void> {
@@ -340,4 +422,9 @@ export class App {
       ],
     });
   }
+}
+
+/** Resolve to null if a promise takes too long, so startup never hangs on the network. */
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([p.catch(() => null), new Promise<null>((r) => window.setTimeout(() => r(null), ms))]);
 }

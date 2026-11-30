@@ -2,6 +2,7 @@ import { CONFIG, type Product } from "../meta/config";
 import { grant } from "../meta/economy";
 import type { App } from "./app";
 import { el, fmtNum, icon } from "./dom";
+import { openClub } from "./club";
 import { restorePurchases } from "./settings";
 
 const art: Record<string, string> = {
@@ -23,6 +24,7 @@ async function buy(app: App, p: Product, refresh: () => void): Promise<void> {
   if (!r.ok) return;
   app.update((s) => ({ ...grant(s, p.contents, app.now()), ownedProducts: [...new Set([...s.ownedProducts, p.id])] }));
   app.fx("coin", "success");
+  app.analytics.log("iap_purchase", { product: p.id });
   app.toast(`${p.title} added!`);
   refresh();
 }
@@ -61,6 +63,7 @@ export function openShop(app: App): void {
           .map((p) => `<div class="rowc">${icon(art[p.id], "rci")}<b>${p.title}</b>${priceBtn(p)}</div>`)
           .join("")}</div>
         ${owned(app, P["starter_pack"]) ? "" : `<div class="freec">${icon("gift", "rci")}<b>Starter Pack<small>1,500 coins + boosters · once</small></b>${priceBtn(P["starter_pack"])}</div>`}
+        <button class="freec clubrow" data-act="club">${icon("star", "rci")}<b>Pantry Club<small>No ads, daily coins and lives, Pass Gold</small></b><span class="price gold">${app.iap.products().find((x) => x.id === "club_monthly")?.price ?? "$9.99"}/mo</span></button>
         <div class="freec">${icon("coin", "rci")}<b>Free ${CONFIG.rewards.freeCoinsAd} coins</b><button class="price ad" data-act="free"><span class="adb">AD</span>Watch</button></div>
         <button class="linkbtn" data-act="restore">Restore purchases</button>
       </div>`;
@@ -80,6 +83,9 @@ export function openShop(app: App): void {
     } else if (act === "restore") {
       await restorePurchases(app);
       render();
+    } else if (act === "club") {
+      close();
+      openClub(app);
     }
   });
   wrap.addEventListener("click", (e) => e.target === wrap && close());

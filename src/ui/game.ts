@@ -7,6 +7,7 @@ import { BOOSTERS, CONFIG, type BoosterId } from "../meta/config";
 import { CARD_RULES } from "../meta/cards";
 import { completeLevel, continueCost, loseLife, spendCoins, starsFor, useBooster } from "../meta/economy";
 import { ticketsForWin } from "../meta/pass";
+import { RACE, weekId } from "../meta/race";
 import { revealPack } from "./cards";
 import type { App } from "./app";
 import { el, fmtClock, fmtNum, icon, wait } from "./dom";
@@ -54,6 +55,7 @@ export class GameScreen {
     this.lastTick = performance.now();
     this.nextBelt = this.lastTick + BELT_MS;
     this.raf = requestAnimationFrame(this.tick);
+    this.app.analytics.log("level_start", { level: levelNo });
     if (levelNo === 1) window.setTimeout(() => this.app.toast("Drag goods to match 3 of a kind!"), 300);
   }
 
@@ -350,7 +352,10 @@ export class GameScreen {
         void this.commit(res);
       }
     }
-    if (applied) this.app.update((s) => useBooster(s, id));
+    if (applied) {
+      this.app.update((s) => useBooster(s, id));
+      this.app.analytics.log("booster_use", { booster: id, level: this.levelNo });
+    }
     else this.app.toast("Nothing to do right now");
   }
 
@@ -388,6 +393,9 @@ export class GameScreen {
     const packsBefore = this.app.data.cards.packs;
     this.app.update((s) => completeLevel(s, this.levelNo, stars, Date.now()));
     const newPack = this.app.data.cards.packs > packsBefore;
+    const race = this.app.data.race;
+    const inRace = !!race && !race.claimed && race.week === weekId(Date.now());
+    this.app.analytics.log("level_complete", { level: this.levelNo, stars, seconds_left: Math.round(this.secondsLeft) });
     const meter = newPack ? CARD_RULES.winsPerPack : this.app.data.cards.winsTowardPack;
     this.app.fx("win", "success");
     let watched = false;
@@ -398,6 +406,7 @@ export class GameScreen {
       body: `<div class="starsrow">${starIcons}</div><div class="reward">${icon("coin", "rc")}<b>+${CONFIG.rewards.winCoins}</b></div>
         <div class="prog"><span>${icon("ticket", "pi")}Pass</span><div class="bar"><i style="width:100%"></i></div><b>+${ticketsForWin(stars)}</b></div>
         <div class="prog"><span>${icon("cards", "pi")}Cards</span><div class="bar"><i class="pink" style="width:${(meter / CARD_RULES.winsPerPack) * 100}%"></i></div><b>${meter}/${CARD_RULES.winsPerPack}</b></div>
+        ${inRace ? `<div class="prog"><span>${icon("trophy", "pi")}Race</span><div class="bar"><i style="width:${(race!.wins / RACE.target) * 100}%"></i></div><b>${race!.wins}/${RACE.target}</b></div>` : ""}
         ${newPack ? `<p class="ptxt packearned">${icon("cards", "tiny")} You earned a card pack!</p>` : ""}`,
       buttons: [
         ...(newPack ? [{ label: `${icon("cards", "bti")} Open card pack`, cls: "btn gold", onClick: () => revealPack(this.app, () => this.app.showHome()) }] : []),
@@ -428,6 +437,7 @@ export class GameScreen {
 
   private giveUp = async () => {
     this.ended = true;
+    this.app.analytics.log("level_fail", { level: this.levelNo, continues: this.continues });
     this.app.update((s) => loseLife(s, Date.now()));
     await this.app.maybeInterstitial(this.levelNo, false);
     this.app.showHome();

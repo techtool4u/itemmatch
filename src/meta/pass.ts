@@ -29,9 +29,10 @@ export function newPass(now: number): PassState {
   return { season: seasonId(now), tickets: 0, gold: false, claimedFree: [], claimedGold: [] };
 }
 
-/** A new month starts a fresh season. */
-export function currentPass(p: PassState | undefined, now: number): PassState {
-  return p && p.season === seasonId(now) ? p : newPass(now);
+/** A new month starts a fresh season. Pantry Club members get Gold automatically. */
+export function currentPass(p: PassState | undefined, now: number, club = false): PassState {
+  const cur = p && p.season === seasonId(now) ? p : newPass(now);
+  return club && !cur.gold ? { ...cur, gold: true } : cur;
 }
 
 /** Tickets for a win: one plus the stars earned. */

@@ -39,6 +39,9 @@ Open the printed address on your phone or in a browser's phone view. Add `?level
 - **Sound and vibration:** sound effects and a soft music loop generated in code (no audio files), plus vibration through the native Haptics plugin. Each can be switched off in Settings.
 - **Ads:** rewarded ads (optional, capped per placement per day), interstitials only from level 20 and at most one per 3 minutes, a banner on the home screen only. Remove Ads turns off interstitials and banners.
 - **Shop:** No Ads + Starter bundle, Remove Ads, Starter Pack (one time), coin packs, Booster Chest, free coins for an ad, Restore purchases.
+- **Pantry Club ($9.99/month subscription):** no interstitial or banner ads, 300 coins and 60 minutes of unlimited lives every day (given automatically on the home screen), and Pass Gold every season. The club screen shows the price, renewal terms, Manage subscription and Restore before anyone pays, as the stores require.
+- **Weekly Race (from level 10):** join any time in the week, then be first of five shops to win 10 levels. Rewards for 1st to 5th. The four rivals are shop characters with their own pace, and the race screen says they aren't real players.
+- **Firebase (once you add your config files):** analytics events (levels, boosters, ads, purchases, race, club), Crashlytics crash and error reports, Remote Config to change prices, rewards and ad limits without an update (one JSON value, `game_config`, matching the shape of `CONFIG` in `src/meta/config.ts`), and cloud save in Firestore. Players get an anonymous account automatically and can link Google (or Apple on iPhone) in Settings to keep progress on a new phone.
 
 ## Phone apps (Capacitor)
 
@@ -82,9 +85,19 @@ The code is ready, but these need your own accounts:
 | `coins_1000` / `coins_5500` / `coins_12000` | Consumable | $1.99 / $9.99 / $19.99 |
 | `booster_chest` | Consumable | $4.99 |
 | `pass_gold` | Consumable (one season) | $7.99 |
+| `club_monthly` | Auto-renewing subscription, 1 month | $9.99 |
 
-4. **Signing:** a release keystore for Google Play, and an Apple Developer account with signing set up in Xcode.
-5. **Store listings:** screenshots, a privacy policy URL, the age rating, and the data-safety and privacy-label answers (AdMob collects device identifiers for ads).
+In RevenueCat, create an entitlement called `club` and attach `club_monthly` to it. The app checks that entitlement to know whether Pantry Club is active.
+
+4. **Firebase** (console.firebase.google.com): create a project, then add an Android app (package `com.techtool4u.pantrypop`, or your own id) and an iOS app.
+   - Put `google-services.json` in `android/app/` and `GoogleService-Info.plist` in `ios/App/App/` (add it to the App target in Xcode). The Firebase plugins are only built into each app once its file is there, so run `npx cap sync` afterwards.
+   - Turn on Analytics, Crashlytics, Remote Config, Firestore and Authentication (Anonymous sign-in, plus Google and Apple if you want account linking).
+   - Deploy the security rules in `firestore.rules`, which let each player read and write only their own save.
+   - For Google sign-in on Android, add your app's SHA-1 fingerprint in the Firebase console. For Apple sign-in, enable the Sign in with Apple capability in Xcode. Then set `VITE_FIREBASE_SIGNIN=google,apple` in `.env.production`.
+   - Optional: add a Remote Config parameter `game_config` with JSON overrides, for example `{"rewards":{"winCoins":50}}`. Unknown keys and wrong types are ignored.
+5. **Legal links:** put your Terms of Use and Privacy Policy URLs in `LEGAL` in `src/meta/config.ts`. They show on the subscription screen, and Apple requires them there.
+6. **Signing:** a release keystore for Google Play, and an Apple Developer account with signing set up in Xcode.
+7. **Store listings:** screenshots, a privacy policy URL, the age rating, and the data-safety and privacy-label answers (AdMob collects device identifiers for ads).
 
 ## Code layout
 
@@ -92,18 +105,12 @@ The code is ready, but these need your own accounts:
 | --- | --- |
 | `src/core/` | Pure game rules: board, moves, obstacles, level generator, solver, boosters. No browser code. |
 | `src/meta/` | Prices, caps and products (`config.ts`), coins and lives (`economy.ts`), ad rules, season pass, cards, saving. |
-| `src/services/` | `AdService` and `IapService` with test versions (`ads.ts`, `iap.ts`), AdMob and RevenueCat versions (`native.ts`), sound and vibration (`feedback.ts`). |
+| `src/services/` | `AdService` and `IapService` with test versions (`ads.ts`, `iap.ts`), AdMob and RevenueCat versions (`native.ts`), Firebase (`firebase.ts`), sound and vibration (`feedback.ts`). |
 | `src/ui/` | Screens: loading, home, gameplay, shop, pass, album, settings. |
 | `src/art/` | All goods, icons and the mascot as SVG. All brands are made up. |
 | `resources/` | App icon and splash source images. |
 | `android/`, `ios/` | Native projects. |
 | `docs/` | Game plan and screen mockups. |
-
-## Not included yet
-
-- Firebase (Remote Config, Analytics, Crashlytics, cloud save) from the plan's tech stack.
-- The weekly race event.
-- The Pantry Club subscription.
 
 ## Game plan
 
