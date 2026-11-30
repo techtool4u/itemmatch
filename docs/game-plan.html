@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}</style>
+</head>
+<body>
+<title>Pantry Pop Game Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: plan document on the left-aligned reading column, with a scrolling strip of phone mockups up top */
+:root{
+  --bg:#f6f7fb; --surface:#ffffff; --fg:#1d2233; --muted:#5d6479; --line:#dfe2ec;
+  --accent:#ff6b3d; --accent2:#2bb3a3; --gold:#f5b81c; --ad:#7a5cff;
+  --display:"Fredoka", "Trebuchet MS", system-ui, sans-serif;
+  --body:"Inter", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12141d; --surface:#1b1f2b; --fg:#e9ebf3; --muted:#a2a8bb; --line:#2c3142;
+  --accent:#ff8059; --accent2:#3fc7b7; --gold:#f7c544; --ad:#9b84ff; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141d; --surface:#1b1f2b; --fg:#e9ebf3; --muted:#a2a8bb; --line:#2c3142;
+  --accent:#ff8059; --accent2:#3fc7b7; --gold:#f7c544; --ad:#9b84ff; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.6}
+.wrap{max-width:1080px;margin:0 auto;padding-block:40px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:2.4rem;font-weight:700}
+h2{font-size:1.6rem;font-weight:600;margin-top:48px;margin-bottom:12px}
+h3{font-size:1.1rem;font-weight:600;margin-bottom:6px}
+p{max-width:68ch;margin:0 0 12px}
+.lede{color:var(--muted);font-size:1.05rem;max-width:70ch}
+.eyebrow{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.note{border-left:3px solid var(--accent2);padding:8px 14px;background:var(--surface);color:var(--muted);font-size:.9rem;max-width:80ch}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.92rem}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:.78rem;letter-spacing:.05em;text-transform:uppercase}
+tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.grid > div{min-width:0}
+ul{margin:0 0 12px;padding-left:20px} li{margin-bottom:4px}
+.tag{display:inline-block;font-size:.72rem;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--line);color:var(--fg)}
+.tag.ad{background:var(--ad);color:#fff}.tag.iap{background:var(--gold);color:#3a2a00}
+
+/* ---------- phone mockups (single-look game UI, fixed colors by design) ---------- */
+.strip{display:flex;gap:26px;overflow-x:auto;padding:20px 4px 16px;margin-top:20px}
+.shot{flex:0 0 auto;display:flex;flex-direction:column;gap:10px;align-items:center;margin:0}
+.shot figcaption{font-size:.82rem;color:var(--muted);max-width:280px;text-align:center}
+.phone{--ink:#5a3520;width:282px;height:592px;border-radius:40px;padding:10px;background:linear-gradient(145deg,#3a3440,#151219);box-shadow:0 18px 40px rgba(60,30,10,.28),inset 0 0 0 2px #4d4652;flex:0 0 auto}
+.scr{width:100%;height:100%;border-radius:31px;overflow:hidden;position:relative;font-family:var(--display);color:#fff;display:flex;flex-direction:column;font-weight:600;
+  background:linear-gradient(180deg,#fde8d7 0%,#f8d6bd 100%)}
+.phone svg{display:block;overflow:visible}
+.i{width:24px;height:24px}
+.tiny{width:14px;height:14px;display:inline-block!important;vertical-align:-2px}
+/* HUD */
+.tophud{display:flex;align-items:center;gap:8px;padding:30px 12px 8px;position:relative;z-index:2}
+.tophud.spread{justify-content:space-between}
+.rbtn{width:38px;height:38px;border-radius:13px;display:grid;place-items:center;flex:0 0 auto;--sh:#d96a0c;background:linear-gradient(#ffc061,#ff8a1f);
+  box-shadow:0 4px 0 var(--sh),0 6px 10px rgba(120,50,10,.2),inset 0 2px 0 rgba(255,255,255,.5)}
+.rbtn .i{width:19px;height:19px}
+.rbtn.red{--sh:#c22a40;background:linear-gradient(#ff8a8a,#ef3e55)}
+.rbtn.green{--sh:#1a8f47;background:linear-gradient(#6ee89a,#22b45a)}
+.chip{position:relative;display:flex;align-items:center;height:30px;padding:0 10px 0 30px;border-radius:99px;background:rgba(255,255,255,.88);box-shadow:0 2px 6px rgba(120,60,20,.12),inset 0 -2px 0 rgba(200,140,90,.18);font-size:15px;color:var(--ink);white-space:nowrap}
+.chip .ci{position:absolute;left:-8px;width:36px;height:36px;filter:drop-shadow(0 2px 2px rgba(120,60,0,.25))}
+.chip:not(:has(.ci)){padding-left:10px}
+.chip .pl{margin-left:8px;width:20px;height:20px;border-radius:7px;background:linear-gradient(#6ee89a,#22b45a);color:#fff;display:grid;place-items:center;font-size:15px;line-height:1}
+.ttl{font-size:24px;font-weight:700;color:var(--ink);white-space:nowrap}
+/* buttons */
+.btn{position:relative;border-radius:16px;padding:11px 12px;font-weight:700;font-size:17px;color:#fff;display:flex;justify-content:center;gap:6px;align-items:center;white-space:nowrap;
+  box-shadow:0 5px 0 var(--sh),0 8px 14px rgba(120,50,10,.22),inset 0 2px 0 rgba(255,255,255,.5);text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.btn.green{--sh:#1a8f47;background:linear-gradient(#6ee89a,#22b45a)}
+.btn.purple{--sh:#5b3fcf;background:linear-gradient(#b4a0ff,#7b5cf0)}
+.btn.gold{--sh:#d07a00;background:linear-gradient(#ffe066,#ffa21c)}
+.btn.big{font-size:26px;padding:12px;border-radius:20px}
+.bti{width:20px;height:20px}
+.adb{position:absolute;left:-6px;top:-9px;background:#ffd23f;color:#5a3520;text-shadow:none;font-size:10px;padding:1px 6px;border-radius:7px;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+/* LOADING */
+.loadscr{background:radial-gradient(circle at 50% 42%,#7cc4ff 0%,#3b8cf0 55%,#2563c9 100%);align-items:center;justify-content:center;gap:6px}
+.rays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.09) 0 10deg,transparent 10deg 20deg)}
+.logo{position:relative;display:flex;flex-direction:column;align-items:center;line-height:.9;margin-bottom:4px}
+.logo span{font-size:46px;font-weight:700;color:#fff;text-shadow:0 3px 0 #ff9a3d,0 6px 0 #d9601a,0 12px 16px rgba(0,0,0,.25);letter-spacing:.5px}
+.logo .pop{font-size:56px;color:#ffd23f;text-shadow:0 3px 0 #ff6b3d,0 6px 0 #c2361a,0 12px 16px rgba(0,0,0,.25);transform:rotate(-4deg)}
+.mwrap{position:relative;width:200px;height:220px}
+.mascot{width:100%;height:100%;filter:drop-shadow(0 8px 14px rgba(0,0,40,.25))}
+.fl{position:absolute;width:40px;height:40px;filter:drop-shadow(0 4px 6px rgba(0,0,40,.25))}
+.f1{left:-14px;top:30px;transform:rotate(-18deg)}.f2{right:-16px;top:6px;transform:rotate(14deg)}.f3{left:-6px;bottom:30px;transform:rotate(12deg)}.f4{right:-10px;bottom:56px;transform:rotate(-10deg)}
+.loadbar{position:relative;width:180px;height:16px;border-radius:99px;background:rgba(0,30,90,.35);box-shadow:inset 0 2px 3px rgba(0,0,0,.25);overflow:hidden;margin-top:10px}
+.loadbar i{display:block;width:72%;height:100%;border-radius:99px;background:linear-gradient(#ffe066,#ffa21c);box-shadow:inset 0 2px 0 rgba(255,255,255,.5)}
+.loadtxt{position:relative;font-size:13px;opacity:.9}
+/* HOME */
+.home{background:linear-gradient(180deg,#ffeedd 0%,#fbd9bf 70%,#f5c7a6 100%)}
+.homemid{flex:1;position:relative;display:flex;flex-direction:column;align-items:center}
+.shopsign{margin-top:4px;background:linear-gradient(#ff8a8a,#ef3e55);color:#fff;font-size:14px;padding:4px 14px;border-radius:10px;box-shadow:0 3px 0 #c22a40;position:relative;z-index:1}
+.mini-cab{margin-top:6px;width:150px;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;border-radius:9px;background:linear-gradient(#f6d3a2,#e4b072);box-shadow:0 6px 12px rgba(120,60,20,.2)}
+.mini-cab .comp{height:44px;padding:0 2px}.mini-cab .fr{margin-bottom:5px}.mini-cab .fr span{width:20px}.mini-cab .fr .i{width:22px;height:22px}.mini-cab .comp::after{height:6px}
+.homemascot{width:150px;height:170px;margin-top:-26px;position:relative}
+.homemascot .mascot{width:100%;height:100%}
+.side{position:absolute;top:8px;display:flex;flex-direction:column;gap:18px;z-index:2}
+.side.l{left:10px}.side.r{right:10px}
+.ev{position:relative;width:50px;height:50px;border-radius:16px;background:linear-gradient(#fff,#fff3e8);box-shadow:0 4px 0 #ecc9a8,0 6px 10px rgba(120,60,20,.15);display:grid;place-items:center}
+.evi{width:34px;height:34px}
+.ev small{position:absolute;bottom:-10px;font-size:10px;background:#7b4a2c;color:#fff;border-radius:7px;padding:0 6px;white-space:nowrap}
+.evb{position:absolute;right:-6px;top:-6px;width:18px;height:18px;border-radius:50%;background:#ef3e55;font-size:11px;display:grid;place-items:center;box-shadow:0 2px 3px rgba(0,0,0,.2)}
+.lvcard{margin:0 22px 10px;background:rgba(255,255,255,.9);border-radius:16px;padding:8px 12px;box-shadow:0 4px 10px rgba(120,60,20,.12);color:var(--ink)}
+.lvrow{display:flex;align-items:center;justify-content:space-between;font-size:18px}
+.hardtag{font-size:11px;background:#ef3e55;color:#fff;border-radius:7px;padding:1px 7px}
+.dots{display:flex;align-items:center;gap:6px;margin-top:6px}
+.dots i{flex:1;height:8px;border-radius:99px;background:#efdccb}
+.dots i.d{background:linear-gradient(#6ee89a,#22b45a)}.dots i.c{background:linear-gradient(#ffc061,#ff8a1f)}
+.dchest{width:26px;height:26px;flex:0 0 auto}
+.playwrap{padding:4px 26px 12px;position:relative}
+.banner{height:40px;background:#f3f3f6;color:#7b7b8a;font:500 11px var(--body);display:flex;align-items:center;justify-content:center;gap:6px;border-top:1px solid #dcdce4}
+.adt{background:#ffd23f;color:#3a2a00;font-weight:700;border-radius:3px;padding:0 4px;font-size:9px}
+/* GAMEPLAY */
+.timerbox{flex:1;display:flex;align-items:center;justify-content:center;height:38px;margin:0 6px;background:#fff;border-radius:14px;box-shadow:0 3px 0 #ecc9a8,0 4px 10px rgba(120,60,20,.12);position:relative}
+.timerbox b{font-size:23px;color:#ef3e55;letter-spacing:.5px}
+.timerbox .ti{position:absolute;left:-10px;width:40px;height:40px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+.timerbox.low{background:#ffe1e1}
+.lvtag{background:rgba(255,255,255,.88);color:var(--ink);border-radius:12px;padding:6px 9px;font-size:13px;white-space:nowrap;box-shadow:0 2px 6px rgba(120,60,20,.12)}
+.cab{margin:4px 10px 0;flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr);gap:5px;padding:7px;border-radius:12px;
+  background:linear-gradient(90deg,#e6b273,#f4d29f 30%,#f4d29f 70%,#e6b273);box-shadow:0 10px 18px rgba(120,60,20,.25),inset 0 2px 0 rgba(255,255,255,.5),inset 0 -3px 0 rgba(160,90,30,.35)}
+.comp{position:relative;border-radius:4px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;padding:0 3px;
+  background:linear-gradient(180deg,#c88a50 0%,#e3b27a 22%,#efc995 100%);box-shadow:inset 0 7px 9px -5px rgba(90,40,10,.55),inset 5px 0 7px -5px rgba(90,40,10,.35),inset -5px 0 7px -5px rgba(90,40,10,.35)}
+.comp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:linear-gradient(#fbe0b8,#e0a96b);box-shadow:0 -2px 3px rgba(90,40,10,.18)}
+.bk,.fr{display:flex;justify-content:space-around;position:relative;z-index:1}
+.bk{position:absolute;left:5px;right:5px;top:5px;filter:brightness(.55) saturate(.75)}
+.bk span{width:30px;display:flex;justify-content:center}
+.bk .i{width:28px;height:28px}
+.fr{margin-bottom:5px}
+.fr span{width:34px;display:flex;justify-content:center}
+.fr .i{width:38px;height:38px;filter:drop-shadow(0 2px 2px rgba(90,40,10,.25))}
+.comp.lk{background:linear-gradient(180deg,#8f6040,#a8784f)}
+.locked{position:absolute;inset:0;z-index:3;background:rgba(60,35,20,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.chains{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 1px rgba(0,0,0,.35))}
+.padl{position:relative;width:44px;height:44px}
+.pli{width:44px;height:44px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.3))}
+.padl b{position:absolute;left:0;right:0;top:20px;text-align:center;font-size:17px;color:#fff;text-shadow:0 1px 2px rgba(90,50,0,.8)}
+.adpill{position:relative;display:flex;align-items:center;gap:3px;font-size:11px;padding:2px 8px 2px 3px;border-radius:99px;background:linear-gradient(#b4a0ff,#7b5cf0);box-shadow:0 2px 0 #5b3fcf}
+.adpill span{background:#ffd23f;color:#5a3520;border-radius:99px;font-size:9px;padding:0 5px}
+.bbar{display:flex;justify-content:space-around;padding:14px 10px 18px}
+.bst{position:relative;width:54px;height:54px;border-radius:17px;background:linear-gradient(#fff,#fff4ea);box-shadow:0 4px 0 #e8c3a0,0 7px 12px rgba(120,60,20,.15);display:grid;place-items:center}
+.bi{width:34px;height:34px}
+.cnt{position:absolute;right:-6px;bottom:-6px;min-width:22px;height:22px;border-radius:99px;background:linear-gradient(#ff8a8a,#ef3e55);font-size:13px;display:grid;place-items:center;box-shadow:0 2px 3px rgba(0,0,0,.2)}
+.cnt.plus{background:linear-gradient(#6ee89a,#22b45a);font-size:16px}
+/* panels */
+.dim{position:absolute;inset:0;background:rgba(60,30,15,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.panel{position:relative;width:100%;background:#fff;border-radius:26px;box-shadow:0 16px 34px rgba(60,25,5,.3),inset 0 -5px 0 #f6e6d6}
+.ribbon{position:absolute;left:50%;top:-20px;transform:translateX(-50%);white-space:nowrap;padding:7px 20px;border-radius:14px;font-size:20px;font-weight:700;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.ribbon.red{background:linear-gradient(#ff8a8a,#ef3e55);box-shadow:0 4px 0 #c22a40}
+.ribbon.green{background:linear-gradient(#6ee89a,#22b45a);box-shadow:0 4px 0 #1a8f47}
+.pbody{padding:32px 16px 18px;display:flex;flex-direction:column;gap:12px;align-items:stretch;color:var(--ink);text-align:center}
+.bigicon{width:76px;height:76px;margin:0 auto;filter:drop-shadow(0 4px 4px rgba(0,0,0,.15))}
+.ptxt{margin:0;font-size:16px;line-height:1.3;max-width:none}
+.giveup{font-size:13px;color:#a88a78;display:flex;justify-content:center;align-items:center;gap:4px}
+/* WIN */
+.win{justify-content:center;background:radial-gradient(circle at 50% 35%,#fff3e4,#f8d3b6 70%)}
+.win .rays{background:repeating-conic-gradient(from 0deg at 50% 30%,rgba(255,190,120,.25) 0 10deg,transparent 10deg 20deg)}
+.cf{position:absolute;width:8px;height:13px;border-radius:2px}
+.winbox{padding:0 18px;display:flex;flex-direction:column;align-items:center;position:relative;z-index:2}
+.starsrow{display:flex;align-items:flex-end;margin-bottom:22px}
+.st{width:62px;height:62px;filter:drop-shadow(0 5px 6px rgba(160,90,0,.35))}
+.st.s2{width:86px;height:86px;margin:0 -6px 14px}
+.reward{display:flex;align-items:center;justify-content:center;gap:6px;font-size:34px}
+.rc{width:44px;height:44px}
+.prog{display:grid;grid-template-columns:72px 1fr 40px;align-items:center;gap:6px;font-size:13px;text-align:left}
+.prog span{display:flex;align-items:center;gap:3px}.pi{width:22px;height:22px}
+.bar{height:12px;border-radius:99px;background:#f1e2d4;box-shadow:inset 0 1px 2px rgba(0,0,0,.12);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(#ffe066,#ffa21c)}
+/* SHOP */
+.shopscr{background:linear-gradient(180deg,#fff0e2,#f8d6bd)}
+.shopbody{padding:4px 12px 14px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.hero{position:relative;background:linear-gradient(160deg,#fff6c9,#ffd36b 60%,#ffb347);border-radius:20px;box-shadow:0 6px 14px rgba(200,110,20,.3),inset 0 2px 0 rgba(255,255,255,.7);padding:12px 10px 10px;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+.heroart{display:flex;justify-content:center;align-items:flex-end;height:50px}
+.ha1{width:42px;height:42px;transform:rotate(-10deg)}.ha2{width:52px;height:52px;margin:0 -4px}.ha3{width:44px;height:44px}
+.herotxt{text-align:center;display:flex;flex-direction:column}
+.herotxt b{font-size:18px}.herotxt small{font:500 11px var(--body);color:#7a5200}
+.ptag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:linear-gradient(#ff7aa3,#ff3d6e);border-radius:8px;color:#fff;font-size:9px;padding:1px 7px;white-space:nowrap;z-index:1;box-shadow:0 2px 4px rgba(0,0,0,.15)}
+.ptag.big{left:12px;transform:rotate(-6deg);font-size:11px;top:-10px}
+.price{background:linear-gradient(#6ee89a,#22b45a);border-radius:11px;box-shadow:0 3px 0 #1a8f47,inset 0 2px 0 rgba(255,255,255,.45);color:#fff;font-weight:700;font-size:14px;padding:4px 8px;text-align:center;white-space:nowrap;text-shadow:0 1px 0 rgba(0,0,0,.15);position:relative}
+.price.wide{font-size:18px;padding:6px}.price s{font-size:12px;opacity:.8}
+.price.ad{background:linear-gradient(#b4a0ff,#7b5cf0);box-shadow:0 3px 0 #5b3fcf}
+.packs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pack,.rowc,.freec{background:#fff;border-radius:16px;box-shadow:0 4px 0 #efd3ba,0 6px 12px rgba(120,60,20,.1);color:var(--ink)}
+.pack{position:relative;display:flex;flex-direction:column;align-items:center;padding:9px 6px 7px;gap:1px}
+.pki{width:34px;height:34px}.pack b{font-size:15px}.pack small{font:600 10px var(--body);color:#1fae55;height:13px}
+.pack .price{align-self:stretch;margin-top:3px;font-size:13px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rowc{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px 6px;padding:8px 7px;font-size:12.5px}
+.rowc .price{flex-basis:100%}
+.freec{display:flex;align-items:center;gap:6px;padding:7px 9px}
+.rci{width:30px;height:30px}
+.freec b{flex:1;font-size:14px}
+/* PASS */
+.passscr{background:linear-gradient(180deg,#ffe3c4,#ffc79a 55%,#f7a98c)}
+.passhead{display:grid;grid-template-columns:1fr 40px 1fr;padding:0 12px 2px;font-size:13px;text-align:center;letter-spacing:.06em;color:var(--ink)}
+.passhead span:first-child{grid-column:1}.passhead .gold{grid-column:3;color:#d07a00}
+.track{position:relative;flex:1;display:flex;flex-direction:column;gap:9px;padding:8px 12px}
+.spine{position:absolute;left:50%;top:8px;bottom:8px;width:10px;margin-left:-5px;background:rgba(150,80,40,.25);border-radius:6px;overflow:hidden}
+.spine i{display:block;height:36%;background:linear-gradient(#ffe066,#ffa21c)}
+.prow{display:grid;grid-template-columns:1fr 40px 1fr;align-items:center;position:relative}
+.lvn{width:32px;height:32px;margin:0 auto;border-radius:50%;background:#fff;color:#c0602a;display:grid;place-items:center;font-size:14px;z-index:1;box-shadow:0 2px 4px rgba(0,0,0,.15)}
+.prow.done .lvn{background:linear-gradient(#ffe066,#ffa21c);color:#fff}
+.prow.cur .lvn{background:linear-gradient(#ffc061,#ff7a1a);color:#fff;transform:scale(1.18);box-shadow:0 0 0 4px rgba(255,255,255,.7)}
+.rw{position:relative;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:4px;color:var(--ink);font-size:14px;box-shadow:0 4px 0 rgba(170,90,40,.25),0 6px 10px rgba(120,60,20,.1)}
+.rwi{width:32px;height:32px}
+.rw.free{background:#fff}
+.rw.prem{background:linear-gradient(160deg,#fff6c9,#ffd36b 60%,#ffb347)}
+.got{position:absolute;inset:0;border-radius:15px;background:rgba(34,180,90,.6);display:grid;place-items:center}.got .i{width:26px;height:26px}
+.lkb{position:absolute;right:-5px;top:-8px}.lkb .i{width:20px;height:20px}
+.passcta{padding:6px 18px 18px;display:flex;flex-direction:column;gap:8px;align-items:stretch;text-align:center}
+.passcta small{font-size:12px;color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){.wob{animation:wob 1.2s ease-in-out infinite}.homemascot,.mwrap .mascot{animation:bob 2s ease-in-out infinite}
+@keyframes wob{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}@keyframes bob{50%{transform:translateY(-5px)}}}
+/* pass 2: fuller slots */
+.fr .i{width:54px;height:54px;margin:0 -10px}
+.fr{margin-bottom:3px}
+.bk{top:auto;bottom:19px;left:4px;right:4px}
+.bk .i{width:46px;height:46px;margin:0 -8px}
+.mini-cab .fr .i{width:30px;height:30px;margin:0 -5px}
+.shopbody{padding-top:12px}
+.got{inset:auto;right:-6px;top:-8px;width:22px;height:22px;border-radius:50%;background:linear-gradient(#6ee89a,#22b45a);box-shadow:0 2px 3px rgba(0,0,0,.2)}
+.got .i{width:13px;height:13px}
+.prow.done .rw.free{opacity:.75}
+
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">Game concept · goods-sort puzzle · reference: Goods Puzzle: Sort Challenge (Falcon Games)</div>
+  <h1>Pantry Pop: game &amp; monetization plan</h1>
+  <p class="lede">An original goods-sorting puzzle in the same genre as Falcon Games' hit: drag groceries between shelves, match three of a kind to clear them, beat the clock. Free to play, earning from rewarded and interstitial ads plus in-app purchases (remove ads, coin packs, bundles, season pass).</p>
+  <p class="note">The screens below are mockups of <b>our own</b> game, not screenshots of Falcon's app. The App Store and Google Play pages were not reachable from this environment, so the reference data comes from public search listings. Name, art, characters and level layouts must be original: copying another game's look or levels risks store takedowns and IP claims.</p>
+
+  <div class="strip" aria-label="Game screen mockups">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="cBrown" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a0d08"/><stop offset=".28" stop-color="#5e1f12"/><stop offset=".42" stop-color="#9a3f26"/><stop offset=".68" stop-color="#5e1f12"/><stop offset="1" stop-color="#2a0d08"/></linearGradient><linearGradient id="cRed" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9c0f1b"/><stop offset=".28" stop-color="#e3303b"/><stop offset=".42" stop-color="#ff8080"/><stop offset=".68" stop-color="#e3303b"/><stop offset="1" stop-color="#9c0f1b"/></linearGradient><linearGradient id="cGreen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f7d1d"/><stop offset=".28" stop-color="#5cc43a"/><stop offset=".42" stop-color="#b4f58a"/><stop offset=".68" stop-color="#5cc43a"/><stop offset="1" stop-color="#2f7d1d"/></linearGradient><linearGradient id="cOrange" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b84f08"/><stop offset=".28" stop-color="#ff8a2c"/><stop offset=".42" stop-color="#ffd08f"/><stop offset=".68" stop-color="#ff8a2c"/><stop offset="1" stop-color="#b84f08"/></linearGradient><linearGradient id="cBlue" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1857b8"/><stop offset=".28" stop-color="#3b9cff"/><stop offset=".42" stop-color="#a8d6ff"/><stop offset=".68" stop-color="#3b9cff"/><stop offset="1" stop-color="#1857b8"/></linearGradient><linearGradient id="cPink" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b8134f"/><stop offset=".28" stop-color="#ff5a8a"/><stop offset=".42" stop-color="#ffb3cb"/><stop offset=".68" stop-color="#ff5a8a"/><stop offset="1" stop-color="#b8134f"/></linearGradient><linearGradient id="cPurple" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4b1fa8"/><stop offset=".28" stop-color="#8b5cf6"/><stop offset=".42" stop-color="#c9b2ff"/><stop offset=".68" stop-color="#8b5cf6"/><stop offset="1" stop-color="#4b1fa8"/></linearGradient><linearGradient id="cTan" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a8692a"/><stop offset=".28" stop-color="#e0a85c"/><stop offset=".42" stop-color="#f8d79c"/><stop offset=".68" stop-color="#e0a85c"/><stop offset="1" stop-color="#a8692a"/></linearGradient><linearGradient id="cSilver" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d8a9c"/><stop offset=".28" stop-color="#cfd8e4"/><stop offset=".42" stop-color="#ffffff"/><stop offset=".68" stop-color="#cfd8e4"/><stop offset="1" stop-color="#7d8a9c"/></linearGradient><linearGradient id="cCup" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#14603a"/><stop offset=".28" stop-color="#2fa86a"/><stop offset=".42" stop-color="#8de8b4"/><stop offset=".68" stop-color="#2fa86a"/><stop offset="1" stop-color="#14603a"/></linearGradient><linearGradient id="cKraft" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b5773a"/><stop offset=".28" stop-color="#dfa868"/><stop offset=".42" stop-color="#f6d29f"/><stop offset=".68" stop-color="#dfa868"/><stop offset="1" stop-color="#b5773a"/></linearGradient><linearGradient id="cYellow" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c98a00"/><stop offset=".28" stop-color="#ffc928"/><stop offset=".42" stop-color="#fff09a"/><stop offset=".68" stop-color="#ffc928"/><stop offset="1" stop-color="#c98a00"/></linearGradient><radialGradient id="rMint" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#eaffe2"/><stop offset=".55" stop-color="#8be27a"/><stop offset="1" stop-color="#3a9c45"/></radialGradient><radialGradient id="rBun" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffe0a6"/><stop offset=".55" stop-color="#eda24a"/><stop offset="1" stop-color="#b8661e"/></radialGradient><radialGradient id="rChick" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffd98f"/><stop offset=".55" stop-color="#e58f32"/><stop offset="1" stop-color="#a3541a"/></radialGradient><radialGradient id="rGold" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff4b8"/><stop offset=".55" stop-color="#ffcc33"/><stop offset="1" stop-color="#c98400"/></radialGradient><radialGradient id="rHeart" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffb0b0"/><stop offset=".55" stop-color="#ff3d5a"/><stop offset="1" stop-color="#b0122d"/></radialGradient><radialGradient id="rBear" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#f0c08a"/><stop offset=".55" stop-color="#c17f40"/><stop offset="1" stop-color="#7d4a20"/></radialGradient><radialGradient id="rBulb" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#ffe14d"/><stop offset="1" stop-color="#e5a800"/></radialGradient><radialGradient id="rGlove" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#f1f1f5"/><stop offset="1" stop-color="#c9c9d6"/></radialGradient><linearGradient id="lGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#ffae00"/></linearGradient><linearGradient id="lCarton" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e8eef7"/></linearGradient><linearGradient id="lCartonP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffe4ee"/></linearGradient><linearGradient id="lCap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fd67a"/><stop offset="1" stop-color="#1f9a4a"/></linearGradient><linearGradient id="lBlueBox" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6bb8ff"/><stop offset="1" stop-color="#2b78e0"/></linearGradient><linearGradient id="lChest" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b07cff"/><stop offset="1" stop-color="#6a3fe0"/></linearGradient><symbol id="g-soda" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><path d="M27 6h10v7c0 3 6 6 6 13v30a4 4 0 0 1-4 4H25a4 4 0 0 1-4-4V26c0-7 6-10 6-13z" fill="url(#cBrown)"/>
+<rect x="26.5" y="2.5" width="11" height="6" rx="1.5" fill="url(#cRed)"/><rect x="21" y="32" width="22" height="14" fill="url(#cRed)"/>
+<text x="32" y="41.8" text-anchor="middle" font-family="Fredoka,Arial" font-weight="700" font-size="7" fill="#fff">FIZZO</text>
+<rect x="24.3" y="20" width="2.6" height="36" rx="1.3" fill="#fff" opacity=".45"/></symbol><symbol id="g-lime" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><path d="M27 6h10v7c0 3 6 6 6 13v30a4 4 0 0 1-4 4H25a4 4 0 0 1-4-4V26c0-7 6-10 6-13z" fill="url(#cGreen)"/>
+<rect x="26.5" y="2.5" width="11" height="6" rx="1.5" fill="url(#cGreen)"/><rect x="21" y="32" width="22" height="14" fill="url(#cYellow)"/>
+<text x="32" y="41.8" text-anchor="middle" font-family="Fredoka,Arial" font-weight="700" font-size="7" fill="#2f7d1d">LIMO</text>
+<rect x="24.3" y="20" width="2.6" height="36" rx="1.3" fill="#fff" opacity=".45"/></symbol><symbol id="g-lollyG" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><rect x="29.5" y="42" width="5" height="18" rx="2.2" fill="#e8c38c"/><path d="M20 17a12 12 0 0 1 24 0v25a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z" fill="url(#cGreen)"/>
+<path d="M20 17a12 12 0 0 1 24 0v5H20z" fill="#fff" opacity=".18"/><rect x="23.5" y="12" width="3" height="28" rx="1.5" fill="#fff" opacity=".45"/></symbol><symbol id="g-lollyP" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><rect x="29.5" y="42" width="5" height="18" rx="2.2" fill="#e8c38c"/><path d="M20 17a12 12 0 0 1 24 0v25a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4z" fill="url(#cPink)"/>
+<path d="M20 17a12 12 0 0 1 24 0v5H20z" fill="#fff" opacity=".18"/><rect x="23.5" y="12" width="3" height="28" rx="1.5" fill="#fff" opacity=".45"/></symbol><symbol id="g-cone" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><path d="M21 30h22L33.5 60h-3z" fill="url(#cTan)"/><path d="M24 35l14 7M26.5 43l9 5M40 35l-14 7M37.5 43l-9 5" stroke="#a86a28" stroke-width="1.4" opacity=".55"/>
+<path d="M18 31c-2-11 5-19 14-19s16 8 14 19c-3 3-6 0-9 2-3 2-7 2-10 0-3-2-6 1-9-2z" fill="url(#rMint)"/><ellipse cx="25" cy="20" rx="4" ry="2.4" fill="#fff" opacity=".6" transform="rotate(-30 25 20)"/></symbol><symbol id="g-milk" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><path d="M42 26l7-5v33l-7 5z" fill="#c4d0df"/><path d="M29 15l7-5 13 11-7 5z" fill="#dbe4ef"/><path d="M29 15l7-5v-3l-7 5z" fill="#b5c3d6"/>
+<path d="M15 26h27v33H15z" fill="url(#lCarton)"/><path d="M15 26l14-11 13 11z" fill="#f6f9fd"/><path d="M15 41h27v13H15z" fill="url(#cBlue)"/>
+<text x="28.5" y="50.5" text-anchor="middle" font-family="Fredoka,Arial" font-weight="700" font-size="7.5" fill="#fff">MILK</text><ellipse cx="21" cy="32" rx="3" ry="2" fill="#2d2d33"/><ellipse cx="35" cy="34" rx="2.2" ry="1.6" fill="#2d2d33"/><ellipse cx="27" cy="37" rx="1.5" ry="1.1" fill="#2d2d33"/>
+<rect x="17.5" y="28" width="2.5" height="28" rx="1.2" fill="#fff" opacity=".45"/></symbol><symbol id="g-juice" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><path d="M42 26l7-5v33l-7 5z" fill="#c4d0df"/><path d="M29 15l7-5 13 11-7 5z" fill="#dbe4ef"/><path d="M29 15l7-5v-3l-7 5z" fill="#b5c3d6"/>
+<path d="M15 26h27v33H15z" fill="url(#lCartonP)"/><path d="M15 26l14-11 13 11z" fill="#f6f9fd"/><path d="M15 41h27v13H15z" fill="url(#cPink)"/>
+<text x="28.5" y="50.5" text-anchor="middle" font-family="Fredoka,Arial" font-weight="700" font-size="7.5" fill="#fff">JUICY</text><path d="M28.5 39c-4-3-5-7-3-9 1.5-1 2.5 0 3 .6.5-.6 1.5-1.6 3-.6 2 2 1 6-3 9z" fill="#ff3d5f"/><path d="M26 30l2.5 1 2.5-1-1 2h-3z" fill="#4cc95a"/>
+<rect x="17.5" y="28" width="2.5" height="28" rx="1.2" fill="#fff" opacity=".45"/></symbol><symbol id="g-canG" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><rect x="19" y="12" width="26" height="46" rx="4" fill="url(#cGreen)"/><path d="M19 29c8-4 18 4 26 0v12c-8 4-18-4-26 0z" fill="#fff" opacity=".92"/>
+<text x="32" y="38.6" text-anchor="middle" font-family="Fredoka,Arial" font-weight="700" font-size="7" fill="#2f7d1d">ZESTA</text><circle cx="32" cy="47" r="4" fill="#d6ff7a" stroke="#fff" stroke-width="1.2"/>
+<ellipse cx="32" cy="12.5" rx="13" ry="3.4" fill="url(#cSilver)"/><rect x="19" y="54" width="26" height="4.5" rx="2" fill="url(#cSilver)"/><rect x="22.5" y="16" width="2.6" height="36" rx="1.3" fill="#fff" opacity=".45"/></symbol><symbol id="g-canO" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><rect x="19" y="12" width="26" height="46" rx="4" fill="url(#cOrange)"/><path d="M19 29c8-4 18 4 26 0v12c-8 4-18-4-26 0z" fill="#fff" opacity=".92"/>
+<text x="32" y="38.6" text-anchor="middle" font-family="Fredoka,Arial" font-weight="700" font-size="7" fill="#d9600c">SUNNY</text><circle cx="32" cy="47" r="4" fill="#ffd34d" stroke="#fff" stroke-width="1.2"/>
+<ellipse cx="32" cy="12.5" rx="13" ry="3.4" fill="url(#cSilver)"/><rect x="19" y="54" width="26" height="4.5" rx="2" fill="url(#cSilver)"/><rect x="22.5" y="16" width="2.6" height="36" rx="1.3" fill="#fff" opacity=".45"/></symbol><symbol id="g-burger" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><path d="M14 46h36v6a6 6 0 0 1-6 6H20a6 6 0 0 1-6-6z" fill="url(#rBun)"/><rect x="12" y="39" width="40" height="8.5" rx="4.2" fill="#6b3a1e"/>
+<path d="M13 38h38l-6 6-4-3-5 4-5-4-5 4-5-4-4 3z" fill="#ffc72c"/><path d="M12 37.5c3-3 5 1 8-1s5 1 8-1 5 1 8-1 5 1 8-1 4 2 6 2v2H12z" fill="#5cc43a"/>
+<path d="M13 36c0-12 9-20 19-20s19 8 19 20z" fill="url(#rBun)"/><g fill="#fff6dd"><ellipse cx="24" cy="25" rx="1.8" ry="1"/><ellipse cx="33" cy="22" rx="1.8" ry="1"/><ellipse cx="40" cy="28" rx="1.8" ry="1"/><ellipse cx="29" cy="30" rx="1.8" ry="1"/></g></symbol><symbol id="g-bucket" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><ellipse cx="22" cy="23" rx="8" ry="6.5" fill="url(#rChick)"/><ellipse cx="42" cy="23" rx="8" ry="6.5" fill="url(#rChick)"/><ellipse cx="32" cy="19" rx="8.5" ry="7" fill="url(#rChick)"/>
+<circle cx="47" cy="15" r="2.6" fill="#fff8ec"/><circle cx="49" cy="17" r="2.2" fill="#fff8ec"/>
+<path d="M16 30h32l-4 28H20z" fill="url(#cRed)"/><path d="M24 30h5.5l-.4 28h-4z M35 30h5.5l-1.8 28h-4z" fill="#fff"/><rect x="14" y="27" width="36" height="5" rx="2.5" fill="url(#cSilver)"/></symbol><symbol id="g-coffee" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><path d="M19 22h26l-3 34a3 3 0 0 1-3 3H25a3 3 0 0 1-3-3z" fill="url(#cCup)"/><path d="M20.4 33h23.2l-1 11H21.4z" fill="#8a5a33"/>
+<rect x="16" y="16" width="32" height="7" rx="3" fill="#33333a"/><path d="M19 16c1-4 4-6 13-6s12 2 13 6z" fill="#4a4a54"/><rect x="23" y="24" width="2.6" height="30" rx="1.3" fill="#fff" opacity=".45"/></symbol><symbol id="g-gift" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><rect x="14" y="28" width="36" height="31" rx="3" fill="url(#lBlueBox)"/><rect x="12" y="21" width="40" height="9" rx="3" fill="#7cc2ff"/>
+<rect x="29" y="21" width="6" height="38" fill="#fff"/><path d="M32 21c-8-10-17-6-13-1 2 2 8 2 13 1zM32 21c8-10 17-6 13-1-2 2-8 2-13 1z" fill="#fff"/><rect x="16" y="31" width="3" height="25" rx="1.5" fill="#fff" opacity=".35"/></symbol><symbol id="g-bear" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><ellipse cx="32" cy="47" rx="14" ry="12" fill="url(#rBear)"/><circle cx="21" cy="18" r="5" fill="url(#rBear)"/><circle cx="43" cy="18" r="5" fill="url(#rBear)"/>
+<circle cx="32" cy="28" r="12.5" fill="url(#rBear)"/><ellipse cx="32" cy="32" rx="6" ry="4.5" fill="#f6dcc0"/><circle cx="27" cy="26" r="1.8" fill="#2a1a10"/><circle cx="37" cy="26" r="1.8" fill="#2a1a10"/>
+<ellipse cx="32" cy="30.5" rx="2" ry="1.4" fill="#2a1a10"/><circle cx="23" cy="55" r="4.5" fill="#f6dcc0"/><circle cx="41" cy="55" r="4.5" fill="#f6dcc0"/><path d="M26 41h12v4H26z" fill="#ff5a8a" rx="2"/></symbol><symbol id="g-chips" viewBox="0 0 64 64"><ellipse cx="32" cy="61" rx="13" ry="2.6" fill="#5a2a0a" opacity=".22"/><path d="M16 8h32l-2 3 2 3v35l-2 3 2 3v6H16v-6l2-3-2-3V14l2-3z" fill="url(#cPurple)"/>
+<text x="32" y="27" text-anchor="middle" font-family="Fredoka,Arial" font-weight="700" font-size="7.5" fill="#fff">CRUNCH</text>
+<ellipse cx="26" cy="42" rx="7" ry="5" fill="#ffd34d" transform="rotate(-15 26 42)"/><ellipse cx="37" cy="44" rx="7" ry="5" fill="#ffc21a" transform="rotate(20 37 44)"/><rect x="19" y="12" width="3" height="40" rx="1.5" fill="#fff" opacity=".45"/></symbol><symbol id="g-coin" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="url(#rGold)"/><circle cx="32" cy="32" r="19" fill="none" stroke="#e09d00" stroke-width="2.5" opacity=".7"/>
+<path d="M32 21l3.4 7 7.6 1-5.5 5.3 1.3 7.7L32 38.4 25.2 42l1.3-7.7L21 29l7.6-1z" fill="#f0ad00"/><ellipse cx="21" cy="19" rx="6" ry="3" fill="#fff" opacity=".7" transform="rotate(-40 21 19)"/></symbol><symbol id="g-heart" viewBox="0 0 64 64"><path d="M32 57C14 45 6 34 8 22c2-9 13-13 20-7l4 4 4-4c7-6 18-2 20 7 2 12-6 23-24 35z" fill="url(#rHeart)"/><ellipse cx="19" cy="22" rx="5" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 19 22)"/></symbol><symbol id="g-star" viewBox="0 0 64 64"><path d="M32 4l8.5 17.5 19.5 2.5-14.3 13.5 3.8 19.5L32 47.3 14.5 57l3.8-19.5L4 24l19.5-2.5z" fill="url(#lGold)"/><path d="M32 47.3 14.5 57l3.8-19.5L4 24l28 10z" fill="#e08a00" opacity=".25"/><path d="M27 18l5-10 3 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></symbol><symbol id="g-star0" viewBox="0 0 64 64"><path d="M32 4l8.5 17.5 19.5 2.5-14.3 13.5 3.8 19.5L32 47.3 14.5 57l3.8-19.5L4 24l19.5-2.5z" fill="#e7d6c6"/></symbol><symbol id="g-lock" viewBox="0 0 64 64"><path d="M20 30v-8a12 12 0 0 1 24 0v8" fill="none" stroke="url(#cSilver)" stroke-width="6"/><rect x="12" y="28" width="40" height="30" rx="8" fill="url(#lGold)"/><circle cx="32" cy="40" r="4" fill="#8a5a00"/><path d="M32 42v8" stroke="#8a5a00" stroke-width="4" stroke-linecap="round"/><rect x="16" y="31" width="20" height="4" rx="2" fill="#fff" opacity=".5"/></symbol><symbol id="g-bulb" viewBox="0 0 64 64"><path d="M32 5c-12 0-19 9-19 18 0 8 6 12 8 17v6h22v-6c2-5 8-9 8-17 0-9-7-18-19-18z" fill="url(#rBulb)"/><rect x="22" y="46" width="20" height="11" rx="3.5" fill="url(#cSilver)"/><path d="M22 17c2-4 5-6 9-6" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></symbol><symbol id="g-shuffle" viewBox="0 0 64 64"><g fill="none" stroke-width="6" stroke-linecap="round"><path d="M8 20h12c12 0 14 24 26 24h4" stroke="#7b5cf0"/><path d="M8 44h12c12 0 14-24 26-24h4" stroke="#a58bff"/></g><path d="M47 11l11 9-11 9zM47 35l11 9-11 9z" fill="#7b5cf0"/></symbol><symbol id="g-freeze" viewBox="0 0 64 64"><g stroke="#2aa8f5" stroke-width="5.5" stroke-linecap="round" fill="none"><path d="M32 6v52M9.5 19l45 26M9.5 45l45-26"/><path d="M26 11l6 6 6-6M26 53l6-6 6 6M12 27l8-2-2-8M52 37l-8 2 2 8M12 37l8 2-2 8M52 27l-8-2 2-8"/></g><circle cx="32" cy="32" r="5" fill="#bfe9ff"/></symbol><symbol id="g-magnet" viewBox="0 0 64 64"><path d="M12 12h14v20a6 6 0 0 0 12 0V12h14v20a20 20 0 0 1-40 0z" fill="url(#cRed)"/><path d="M12 12h14v9H12zM38 12h14v9H38z" fill="url(#cSilver)"/><path d="M17 34c0 6 3 10 7 12" fill="none" stroke="#fff" stroke-width="3" opacity=".55" stroke-linecap="round"/></symbol><symbol id="g-ticket" viewBox="0 0 64 64"><path d="M6 18h52v9a5 5 0 0 0 0 10v9H6v-9a5 5 0 0 0 0-10z" fill="url(#lGold)"/><path d="M22 20v24" stroke="#c98400" stroke-width="2" stroke-dasharray="3 3"/><path d="M39 23l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="#fff"/></symbol><symbol id="g-cards" viewBox="0 0 64 64"><rect x="10" y="14" width="26" height="36" rx="5" fill="url(#lChest)" transform="rotate(-14 23 32)"/><rect x="26" y="12" width="26" height="36" rx="5" fill="#ff6fa3" transform="rotate(10 39 30)"/><path d="M39 22l2.5 5 5.5 1-4 4 1 5.5-5-2.5-5 2.5 1-5.5-4-4 5.5-1z" fill="#fff" transform="rotate(10 39 30)"/></symbol><symbol id="g-trophy" viewBox="0 0 64 64"><path d="M14 16H6c0 9 5 13 10 13M50 16h8c0 9-5 13-10 13" fill="none" stroke="#f0ad00" stroke-width="4"/><path d="M14 10h36v10c0 12-8 20-18 20S14 32 14 20z" fill="url(#lGold)"/><path d="M28 39h8v9h-8z" fill="#e09d00"/><rect x="18" y="47" width="28" height="10" rx="3" fill="url(#cKraft)"/><path d="M21 16c0 6 2 10 5 13" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".7"/></symbol><symbol id="g-noads" viewBox="0 0 64 64"><circle cx="32" cy="32" r="25" fill="#fff" stroke="#ef3e55" stroke-width="6"/><text x="32" y="40" text-anchor="middle" font-family="Fredoka,Arial" font-weight="700" font-size="21" fill="#4a2e1f">AD</text><path d="M15 15l34 34" stroke="#ef3e55" stroke-width="6" stroke-linecap="round"/></symbol><symbol id="g-chest" viewBox="0 0 64 64"><path d="M8 28c0-12 10-18 24-18s24 6 24 18z" fill="#b48cff"/><rect x="8" y="28" width="48" height="27" rx="4" fill="url(#lChest)"/><path d="M8 33h48" stroke="#ffcc33" stroke-width="5"/><rect x="27" y="28" width="10" height="13" rx="2.5" fill="url(#lGold)"/><path d="M15 17c3-2 7-3 10-3" fill="none" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/></symbol><symbol id="g-clock" viewBox="0 0 64 64"><path d="M12 15l8-6M52 15l-8-6" stroke="#ef3e55" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="35" r="23" fill="url(#cRed)"/><circle cx="32" cy="35" r="18" fill="#fff"/><path d="M32 23v12l8 5" fill="none" stroke="#4a2e1f" stroke-width="4" stroke-linecap="round"/></symbol><symbol id="g-pause" viewBox="0 0 64 64"><rect x="19" y="15" width="9" height="34" rx="3" fill="#fff"/><rect x="36" y="15" width="9" height="34" rx="3" fill="#fff"/></symbol><symbol id="g-cart" viewBox="0 0 64 64"><path d="M6 12h9l7 28h26l6-20H18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="25" cy="50" r="5" fill="#fff"/><circle cx="45" cy="50" r="5" fill="#fff"/></symbol><symbol id="g-play" viewBox="0 0 64 64"><path d="M20 12l32 20-32 20z" fill="#fff" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></symbol><symbol id="g-x" viewBox="0 0 64 64"><path d="M18 18l28 28M46 18 18 46" stroke="#fff" stroke-width="8" stroke-linecap="round"/></symbol><symbol id="g-check" viewBox="0 0 64 64"><path d="M12 33l13 13 27-28" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="g-pile" viewBox="0 0 64 64"><ellipse cx="32" cy="51" rx="24" ry="8" fill="#d18f00"/><ellipse cx="32" cy="45" rx="24" ry="8" fill="url(#rGold)"/><ellipse cx="32" cy="37" rx="20" ry="7" fill="url(#rGold)"/><ellipse cx="32" cy="29" rx="15" ry="6" fill="url(#rGold)"/><ellipse cx="32" cy="21" rx="10" ry="4.5" fill="#ffe680"/></symbol><symbol id="g-skin" viewBox="0 0 64 64"><rect x="8" y="14" width="48" height="38" rx="5" fill="#ffb0d0"/><rect x="12" y="18" width="40" height="13" rx="2" fill="#ff8cbc"/><rect x="12" y="35" width="40" height="13" rx="2" fill="#ff8cbc"/><rect x="8" y="50" width="48" height="5" rx="2" fill="#e05a9a"/></symbol></defs></svg>
+<figure class="shot"><div class="phone" id="s-load"><div class="scr loadscr"><div class="rays"></div>
+<div class="logo"><span>Pantry</span><span class="pop">Pop!</span></div>
+<div class="mwrap"><svg class="mascot" viewBox="0 0 140 160">
+<ellipse cx="70" cy="152" rx="34" ry="5" fill="#5a2a0a" opacity=".2"/>
+<path d="M54 128v16M86 128v16" stroke="#3b6fd9" stroke-width="9" stroke-linecap="round"/>
+<path d="M44 144c0-5 6-7 12-7s8 3 8 7z M96 144c0-5-6-7-12-7s-8 3-8 7z" fill="#ef3e55"/>
+<path d="M32 50h76l-6 76a8 8 0 0 1-8 8H46a8 8 0 0 1-8-8z" fill="url(#cKraft)"/>
+<path d="M32 50h76v11H32z" fill="#c98a4b"/><path d="M32 61h76" stroke="#e8b57c" stroke-width="2"/>
+<path d="M36 98c-14-4-22-16-22-28" fill="none" stroke="#dfa868" stroke-width="8" stroke-linecap="round"/><circle cx="14" cy="66" r="8" fill="url(#rGlove)"/>
+<path d="M104 96c10 0 16-6 18-14" fill="none" stroke="#dfa868" stroke-width="8" stroke-linecap="round"/>
+<use href="#g-milk" x="104" y="52" width="34" height="34"/><circle cx="121" cy="82" r="7.5" fill="url(#rGlove)"/>
+<path d="M40 50c0-18 14-28 31-28s31 10 31 28z" fill="url(#lCap)"/><path d="M68 48h44c5 0 5 8 0 8H68z" fill="#178a3f"/><circle cx="71" cy="23" r="4" fill="#178a3f"/>
+<path d="M50 36c4-6 10-9 16-9" fill="none" stroke="#fff" stroke-width="3.5" opacity=".5" stroke-linecap="round"/>
+<ellipse cx="57" cy="82" rx="10" ry="12" fill="#fff"/><ellipse cx="85" cy="82" rx="10" ry="12" fill="#fff"/>
+<circle cx="59" cy="84" r="6" fill="#2a1a10"/><circle cx="87" cy="84" r="6" fill="#2a1a10"/><circle cx="61" cy="81" r="2.2" fill="#fff"/><circle cx="89" cy="81" r="2.2" fill="#fff"/>
+<ellipse cx="46" cy="99" rx="6" ry="3.5" fill="#ff7a8a" opacity=".55"/><ellipse cx="96" cy="99" rx="6" ry="3.5" fill="#ff7a8a" opacity=".55"/>
+<path d="M60 100c4 10 18 10 22 0z" fill="#8a2a1a"/><path d="M65 105c3 3 9 3 12 0-3-2-9-2-12 0z" fill="#ff7a8a"/>
+<circle cx="70" cy="120" r="7" fill="#4cd97b"/><path d="M67 120l2.5 2.5 4-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+</svg><svg class="fl f1"><use href="#g-soda"/></svg><svg class="fl f2"><use href="#g-bear"/></svg><svg class="fl f3"><use href="#g-lollyP"/></svg><svg class="fl f4"><use href="#g-gift"/></svg></div>
+<div class="loadbar"><i></i></div><div class="loadtxt">Stocking the shelves… 72%</div></div></div><figcaption>Loading screen: original mascot "Pip", the shopping-bag shopkeeper, plus the logo</figcaption></figure>
+<figure class="shot"><div class="phone" id="s-home"><div class="scr home">
+<div class="tophud spread"><div class="chip"><svg class="ci"><use href="#g-heart"/></svg><b>5</b></div><div class="chip"><svg class="ci"><use href="#g-coin"/></svg><b>1,240</b><span class=pl>+</span></div><div class="rbtn green"><svg class="i"><use href="#g-cart"/></svg></div></div>
+<div class="homemid">
+<div class="side l"><div class="ev"><svg class="evi"><use href="#g-ticket"/></svg><small>12/30</small><span class=evb>!</span></div><div class="ev"><svg class="evi"><use href="#g-cards"/></svg><small>2d 4h</small></div></div>
+<div class="side r"><div class="ev"><svg class="evi"><use href="#g-trophy"/></svg><small>Race</small></div><div class="ev"><svg class="evi"><use href="#g-noads"/></svg><small>Offer</small><span class=evb>%</span></div></div>
+<div class="shopsign">Pip's Corner Shop</div>
+<div class="mini-cab"><div class="comp "><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-soda"/></svg></span><span><svg class="i"><use href="#g-soda"/></svg></span><span><svg class="i"><use href="#g-soda"/></svg></span></div></div><div class="comp "><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-milk"/></svg></span><span><svg class="i"><use href="#g-milk"/></svg></span><span><svg class="i"><use href="#g-milk"/></svg></span></div></div><div class="comp "><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-canO"/></svg></span><span><svg class="i"><use href="#g-canO"/></svg></span><span><svg class="i"><use href="#g-canO"/></svg></span></div></div><div class="comp "><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-juice"/></svg></span><span><svg class="i"><use href="#g-juice"/></svg></span><span><svg class="i"><use href="#g-juice"/></svg></span></div></div></div>
+<div class="homemascot"><svg class="mascot" viewBox="0 0 140 160">
+<ellipse cx="70" cy="152" rx="34" ry="5" fill="#5a2a0a" opacity=".2"/>
+<path d="M54 128v16M86 128v16" stroke="#3b6fd9" stroke-width="9" stroke-linecap="round"/>
+<path d="M44 144c0-5 6-7 12-7s8 3 8 7z M96 144c0-5-6-7-12-7s-8 3-8 7z" fill="#ef3e55"/>
+<path d="M32 50h76l-6 76a8 8 0 0 1-8 8H46a8 8 0 0 1-8-8z" fill="url(#cKraft)"/>
+<path d="M32 50h76v11H32z" fill="#c98a4b"/><path d="M32 61h76" stroke="#e8b57c" stroke-width="2"/>
+<path d="M36 98c-14-4-22-16-22-28" fill="none" stroke="#dfa868" stroke-width="8" stroke-linecap="round"/><circle cx="14" cy="66" r="8" fill="url(#rGlove)"/>
+<path d="M104 96c10 0 16-6 18-14" fill="none" stroke="#dfa868" stroke-width="8" stroke-linecap="round"/>
+<use href="#g-milk" x="104" y="52" width="34" height="34"/><circle cx="121" cy="82" r="7.5" fill="url(#rGlove)"/>
+<path d="M40 50c0-18 14-28 31-28s31 10 31 28z" fill="url(#lCap)"/><path d="M68 48h44c5 0 5 8 0 8H68z" fill="#178a3f"/><circle cx="71" cy="23" r="4" fill="#178a3f"/>
+<path d="M50 36c4-6 10-9 16-9" fill="none" stroke="#fff" stroke-width="3.5" opacity=".5" stroke-linecap="round"/>
+<ellipse cx="57" cy="82" rx="10" ry="12" fill="#fff"/><ellipse cx="85" cy="82" rx="10" ry="12" fill="#fff"/>
+<circle cx="59" cy="84" r="6" fill="#2a1a10"/><circle cx="87" cy="84" r="6" fill="#2a1a10"/><circle cx="61" cy="81" r="2.2" fill="#fff"/><circle cx="89" cy="81" r="2.2" fill="#fff"/>
+<ellipse cx="46" cy="99" rx="6" ry="3.5" fill="#ff7a8a" opacity=".55"/><ellipse cx="96" cy="99" rx="6" ry="3.5" fill="#ff7a8a" opacity=".55"/>
+<path d="M60 100c4 10 18 10 22 0z" fill="#8a2a1a"/><path d="M65 105c3 3 9 3 12 0-3-2-9-2-12 0z" fill="#ff7a8a"/>
+<circle cx="70" cy="120" r="7" fill="#4cd97b"/><path d="M67 120l2.5 2.5 4-5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+</svg></div>
+</div>
+<div class="lvcard"><div class="lvrow"><b>Level 45</b><span class="hardtag">HARD</span></div><div class="dots"><i class="d"></i><i class="d"></i><i class="d"></i><i class="c"></i><i></i><svg class="dchest"><use href="#g-chest"/></svg></div></div>
+<div class="playwrap"><div class="btn green big">Play</div></div>
+<div class="banner"><span class="adt">Ad</span> Sponsored banner · 320×50</div></div></div><figcaption>Home: lives, coins, events on both sides, level progress, banner ad on menus only</figcaption></figure>
+<figure class="shot"><div class="phone" id="s-play"><div class="scr store">
+<div class="tophud"><div class="rbtn orange"><svg class="i"><use href="#g-pause"/></svg></div>
+<div class="timerbox"><svg class="ti"><use href="#g-clock"/></svg><b>1:24</b></div><div class="lvtag">Level 45</div></div>
+<div class="cab"><div class="comp "><div class="bk"><span><svg class="i"><use href="#g-coffee"/></svg></span><span><svg class="i"><use href="#g-milk"/></svg></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-soda"/></svg></span><span><svg class="i"><use href="#g-soda"/></svg></span><span><svg class="i"><use href="#g-lollyG"/></svg></span></div></div><div class="comp "><div class="bk"><span><svg class="i"><use href="#g-cone"/></svg></span><span></span><span><svg class="i"><use href="#g-gift"/></svg></span></div><div class="fr"><span><svg class="i"><use href="#g-juice"/></svg></span><span><svg class="i"><use href="#g-bear"/></svg></span><span><svg class="i"><use href="#g-juice"/></svg></span></div></div><div class="comp "><div class="bk"><span><svg class="i"><use href="#g-burger"/></svg></span><span><svg class="i"><use href="#g-soda"/></svg></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-cone"/></svg></span><span><svg class="i"><use href="#g-canG"/></svg></span><span><svg class="i"><use href="#g-cone"/></svg></span></div></div><div class="comp "><div class="bk"><span><svg class="i"><use href="#g-lollyP"/></svg></span><span><svg class="i"><use href="#g-bucket"/></svg></span><span><svg class="i"><use href="#g-lollyP"/></svg></span></div><div class="fr"><span><svg class="i"><use href="#g-milk"/></svg></span><span><svg class="i"><use href="#g-milk"/></svg></span><span></span></div></div><div class="comp "><div class="bk"><span></span><span><svg class="i"><use href="#g-coffee"/></svg></span><span><svg class="i"><use href="#g-chips"/></svg></span></div><div class="fr"><span><svg class="i"><use href="#g-burger"/></svg></span><span><svg class="i"><use href="#g-gift"/></svg></span><span><svg class="i"><use href="#g-burger"/></svg></span></div></div><div class="comp lk"><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-canO"/></svg></span><span><svg class="i"><use href="#g-bear"/></svg></span><span><svg class="i"><use href="#g-chips"/></svg></span></div><div class="locked"><svg class="chains" viewBox="0 0 120 110" preserveAspectRatio="xMidYMid slice"><ellipse cx="-5.0" cy="5.0" rx="8" ry="4.6" transform="rotate(37.6 -5.0 5.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="1.0" y="13.4" width="14" height="3.2" rx="1.6" transform="rotate(37.6 8.0 15.0)" fill="#9aa6b8"/><ellipse cx="21.0" cy="25.0" rx="8" ry="4.6" transform="rotate(37.6 21.0 25.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="27.0" y="33.4" width="14" height="3.2" rx="1.6" transform="rotate(37.6 34.0 35.0)" fill="#9aa6b8"/><ellipse cx="47.0" cy="45.0" rx="8" ry="4.6" transform="rotate(37.6 47.0 45.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="53.0" y="53.4" width="14" height="3.2" rx="1.6" transform="rotate(37.6 60.0 55.0)" fill="#9aa6b8"/><ellipse cx="73.0" cy="65.0" rx="8" ry="4.6" transform="rotate(37.6 73.0 65.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="79.0" y="73.4" width="14" height="3.2" rx="1.6" transform="rotate(37.6 86.0 75.0)" fill="#9aa6b8"/><ellipse cx="99.0" cy="85.0" rx="8" ry="4.6" transform="rotate(37.6 99.0 85.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="105.0" y="93.4" width="14" height="3.2" rx="1.6" transform="rotate(37.6 112.0 95.0)" fill="#9aa6b8"/><ellipse cx="125.0" cy="105.0" rx="8" ry="4.6" transform="rotate(37.6 125.0 105.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><ellipse cx="-5.0" cy="105.0" rx="8" ry="4.6" transform="rotate(-37.6 -5.0 105.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="1.0" y="93.4" width="14" height="3.2" rx="1.6" transform="rotate(-37.6 8.0 95.0)" fill="#9aa6b8"/><ellipse cx="21.0" cy="85.0" rx="8" ry="4.6" transform="rotate(-37.6 21.0 85.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="27.0" y="73.4" width="14" height="3.2" rx="1.6" transform="rotate(-37.6 34.0 75.0)" fill="#9aa6b8"/><ellipse cx="47.0" cy="65.0" rx="8" ry="4.6" transform="rotate(-37.6 47.0 65.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="53.0" y="53.4" width="14" height="3.2" rx="1.6" transform="rotate(-37.6 60.0 55.0)" fill="#9aa6b8"/><ellipse cx="73.0" cy="45.0" rx="8" ry="4.6" transform="rotate(-37.6 73.0 45.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="79.0" y="33.4" width="14" height="3.2" rx="1.6" transform="rotate(-37.6 86.0 35.0)" fill="#9aa6b8"/><ellipse cx="99.0" cy="25.0" rx="8" ry="4.6" transform="rotate(-37.6 99.0 25.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="105.0" y="13.4" width="14" height="3.2" rx="1.6" transform="rotate(-37.6 112.0 15.0)" fill="#9aa6b8"/><ellipse cx="125.0" cy="5.0" rx="8" ry="4.6" transform="rotate(-37.6 125.0 5.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/></svg><div class="padl"><svg class="pli"><use href="#g-lock"/></svg><b>4</b></div><div class="adpill"><span>AD</span><svg class="tiny"><use href="#g-play"/></svg> Unlock</div></div></div><div class="comp "><div class="bk"><span><svg class="i"><use href="#g-canG"/></svg></span><span></span><span><svg class="i"><use href="#g-juice"/></svg></span></div><div class="fr"><span><svg class="i"><use href="#g-bucket"/></svg></span><span><svg class="i"><use href="#g-lollyP"/></svg></span><span><svg class="i"><use href="#g-bucket"/></svg></span></div></div><div class="comp "><div class="bk"><span><svg class="i"><use href="#g-gift"/></svg></span><span><svg class="i"><use href="#g-cone"/></svg></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-coffee"/></svg></span><span></span><span><svg class="i"><use href="#g-lollyG"/></svg></span></div></div></div>
+<div class="bbar"><div class="bst"><svg class="bi"><use href="#g-bulb"/></svg><span class="cnt">2</span></div><div class="bst"><svg class="bi"><use href="#g-shuffle"/></svg><span class="cnt">1</span></div><div class="bst"><svg class="bi"><use href="#g-freeze"/></svg><span class="cnt plus">+</span></div><div class="bst"><svg class="bi"><use href="#g-magnet"/></svg><span class="cnt plus">+</span></div></div>
+</div></div><figcaption>Gameplay: 3 goods per slot, dim back row shows what's next, chained slot opens after 4 matches or one rewarded ad</figcaption></figure>
+<figure class="shot"><div class="phone" id="s-fail"><div class="scr store">
+<div class="tophud"><div class="rbtn orange"><svg class="i"><use href="#g-pause"/></svg></div>
+<div class="timerbox low"><svg class="ti"><use href="#g-clock"/></svg><b>0:00</b></div><div class="lvtag">Level 45</div></div><div class="cab"><div class="comp "><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-soda"/></svg></span><span></span><span><svg class="i"><use href="#g-lollyG"/></svg></span></div></div><div class="comp "><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-juice"/></svg></span><span></span><span></span></div></div><div class="comp "><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-cone"/></svg></span><span><svg class="i"><use href="#g-canG"/></svg></span><span></span></div></div><div class="comp "><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span></span><span></span><span></span></div></div><div class="comp "><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span></span><span><svg class="i"><use href="#g-gift"/></svg></span><span></span></div></div><div class="comp lk"><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-canO"/></svg></span><span><svg class="i"><use href="#g-bear"/></svg></span><span><svg class="i"><use href="#g-chips"/></svg></span></div><div class="locked"><svg class="chains" viewBox="0 0 120 110" preserveAspectRatio="xMidYMid slice"><ellipse cx="-5.0" cy="5.0" rx="8" ry="4.6" transform="rotate(37.6 -5.0 5.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="1.0" y="13.4" width="14" height="3.2" rx="1.6" transform="rotate(37.6 8.0 15.0)" fill="#9aa6b8"/><ellipse cx="21.0" cy="25.0" rx="8" ry="4.6" transform="rotate(37.6 21.0 25.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="27.0" y="33.4" width="14" height="3.2" rx="1.6" transform="rotate(37.6 34.0 35.0)" fill="#9aa6b8"/><ellipse cx="47.0" cy="45.0" rx="8" ry="4.6" transform="rotate(37.6 47.0 45.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="53.0" y="53.4" width="14" height="3.2" rx="1.6" transform="rotate(37.6 60.0 55.0)" fill="#9aa6b8"/><ellipse cx="73.0" cy="65.0" rx="8" ry="4.6" transform="rotate(37.6 73.0 65.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="79.0" y="73.4" width="14" height="3.2" rx="1.6" transform="rotate(37.6 86.0 75.0)" fill="#9aa6b8"/><ellipse cx="99.0" cy="85.0" rx="8" ry="4.6" transform="rotate(37.6 99.0 85.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="105.0" y="93.4" width="14" height="3.2" rx="1.6" transform="rotate(37.6 112.0 95.0)" fill="#9aa6b8"/><ellipse cx="125.0" cy="105.0" rx="8" ry="4.6" transform="rotate(37.6 125.0 105.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><ellipse cx="-5.0" cy="105.0" rx="8" ry="4.6" transform="rotate(-37.6 -5.0 105.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="1.0" y="93.4" width="14" height="3.2" rx="1.6" transform="rotate(-37.6 8.0 95.0)" fill="#9aa6b8"/><ellipse cx="21.0" cy="85.0" rx="8" ry="4.6" transform="rotate(-37.6 21.0 85.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="27.0" y="73.4" width="14" height="3.2" rx="1.6" transform="rotate(-37.6 34.0 75.0)" fill="#9aa6b8"/><ellipse cx="47.0" cy="65.0" rx="8" ry="4.6" transform="rotate(-37.6 47.0 65.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="53.0" y="53.4" width="14" height="3.2" rx="1.6" transform="rotate(-37.6 60.0 55.0)" fill="#9aa6b8"/><ellipse cx="73.0" cy="45.0" rx="8" ry="4.6" transform="rotate(-37.6 73.0 45.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="79.0" y="33.4" width="14" height="3.2" rx="1.6" transform="rotate(-37.6 86.0 35.0)" fill="#9aa6b8"/><ellipse cx="99.0" cy="25.0" rx="8" ry="4.6" transform="rotate(-37.6 99.0 25.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/><rect x="105.0" y="13.4" width="14" height="3.2" rx="1.6" transform="rotate(-37.6 112.0 15.0)" fill="#9aa6b8"/><ellipse cx="125.0" cy="5.0" rx="8" ry="4.6" transform="rotate(-37.6 125.0 5.0)" fill="none" stroke="url(#cSilver)" stroke-width="3.2"/></svg><div class="padl"><svg class="pli"><use href="#g-lock"/></svg><b>4</b></div><div class="adpill"><span>AD</span><svg class="tiny"><use href="#g-play"/></svg> Unlock</div></div></div><div class="comp "><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span></span><span></span><span></span></div></div><div class="comp "><div class="bk"><span></span><span></span><span></span></div><div class="fr"><span><svg class="i"><use href="#g-coffee"/></svg></span><span></span><span></span></div></div></div><div class="bbar" style="visibility:hidden"><div class="bst"></div></div>
+<div class="dim"><div class="panel">
+<div class="ribbon red">Out of time!</div>
+<div class="pbody"><svg class="bigicon wob"><use href="#g-clock"/></svg>
+<p class="ptxt">Only <b>5 goods</b> left.<br>So close!</p>
+<div class="btn purple"><span class="adb">AD</span><svg class="bti"><use href="#g-play"/></svg> +30 seconds</div>
+<div class="btn green">+60 sec · <svg class="bti"><use href="#g-coin"/></svg> 900</div>
+<div class="giveup">Give up · lose 1 <svg class="tiny"><use href="#g-heart"/></svg></div></div></div></div></div></div><figcaption>Out of time: continue with a rewarded ad or coins, always the player's choice</figcaption></figure>
+<figure class="shot"><div class="phone" id="s-win"><div class="scr win"><div class="rays"></div><i class="cf" style="left:8%;top:10%;background:#ffc928;transform:rotate(20deg)"></i><i class="cf" style="left:20%;top:5%;background:#ff6fa3;transform:rotate(-30deg)"></i><i class="cf" style="left:34%;top:14%;background:#4fb0ff;transform:rotate(45deg)"></i><i class="cf" style="left:62%;top:6%;background:#4cd97b;transform:rotate(10deg)"></i><i class="cf" style="left:78%;top:12%;background:#ef3e55;transform:rotate(-20deg)"></i><i class="cf" style="left:90%;top:5%;background:#a58bff;transform:rotate(35deg)"></i><i class="cf" style="left:14%;top:24%;background:#4fb0ff;transform:rotate(-10deg)"></i><i class="cf" style="left:86%;top:26%;background:#ffc928;transform:rotate(60deg)"></i><i class="cf" style="left:50%;top:3%;background:#ef3e55;transform:rotate(15deg)"></i><i class="cf" style="left:70%;top:21%;background:#ff6fa3;transform:rotate(-45deg)"></i><i class="cf" style="left:6%;top:80%;background:#4cd97b;transform:rotate(30deg)"></i><i class="cf" style="left:92%;top:84%;background:#ffc928;transform:rotate(-25deg)"></i><i class="cf" style="left:80%;top:92%;background:#4fb0ff;transform:rotate(10deg)"></i><i class="cf" style="left:16%;top:93%;background:#ff6fa3;transform:rotate(50deg)"></i>
+<div class="winbox"><div class="starsrow"><svg class="st s1"><use href="#g-star"/></svg><svg class="st s2"><use href="#g-star"/></svg><svg class="st s3"><use href="#g-star"/></svg></div>
+<div class="panel wp"><div class="ribbon green">Level 45 complete!</div><div class="pbody">
+<div class="reward"><svg class="rc"><use href="#g-coin"/></svg><b>+40</b></div>
+<div class="prog"><span><svg class="pi"><use href="#g-ticket"/></svg>Pass</span><div class="bar"><i style="width:40%"></i></div><b>12/30</b></div>
+<div class="prog"><span><svg class="pi"><use href="#g-cards"/></svg>Cards</span><div class="bar"><i style="width:80%;background:linear-gradient(#ff9cc2,#ff5a8a)"></i></div><b>4/5</b></div>
+<div class="btn purple"><span class="adb">AD</span><svg class="bti"><use href="#g-play"/></svg> Triple it · <svg class="bti"><use href="#g-coin"/></svg> 120</div>
+<div class="btn green">Continue</div></div></div></div></div></div><figcaption>Win: optional rewarded "triple coins", interstitial only after Continue (level 20+)</figcaption></figure>
+<figure class="shot"><div class="phone" id="s-shop"><div class="scr shopscr">
+<div class="tophud spread"><div class="rbtn red"><svg class="i"><use href="#g-x"/></svg></div><div class="ttl">Shop</div><div class="chip"><svg class="ci"><use href="#g-coin"/></svg><b>1,240</b></div></div>
+<div class="shopbody">
+<div class="hero"><span class="ptag big">BEST VALUE</span><div class="heroart"><svg class="ha1"><use href="#g-noads"/></svg><svg class="ha2"><use href="#g-pile"/></svg><svg class="ha3"><use href="#g-chest"/></svg></div>
+<div class="herotxt"><b>No Ads + Starter</b><small>No pop-up or banner ads · 2,500 coins · 3 of every booster</small></div><div class="price wide"><s>$12.99</s> $6.99</div></div>
+<div class="packs"><div class="pack"><svg class="pki"><use href="#g-coin"/></svg><b>1,000</b><small></small><div class="price">$1.99</div></div><div class="pack"><span class="ptag">POPULAR</span><svg class="pki"><use href="#g-pile"/></svg><b>5,500</b><small>+10%</small><div class="price">$9.99</div></div><div class="pack"><svg class="pki"><use href="#g-pile"/></svg><b>12,000</b><small>+20%</small><div class="price">$19.99</div></div></div>
+<div class="row2"><div class="rowc"><svg class="rci"><use href="#g-noads"/></svg><b>Remove Ads</b><div class="price">$4.99</div></div><div class="rowc"><svg class="rci"><use href="#g-chest"/></svg><b>Boosters ×5</b><div class="price">$4.99</div></div></div>
+<div class="freec"><svg class="rci"><use href="#g-coin"/></svg><b>Free 50 coins</b><div class="price ad"><span class="adb">AD</span>Watch</div></div>
+</div></div></div><figcaption>Shop: Remove Ads bundle as the hero offer, coin packs, booster chest, free coins for an ad</figcaption></figure>
+<figure class="shot"><div class="phone" id="s-pass"><div class="scr passscr">
+<div class="tophud spread"><div class="rbtn red"><svg class="i"><use href="#g-x"/></svg></div><div class="ttl">Pantry Pass</div><div class="chip"><b>18d</b></div></div>
+<div class="passhead"><span>FREE</span><span class="gold">GOLD</span></div>
+<div class="track"><div class="spine"><i></i></div>
+<div class="prow done"><div class="rw free"><svg class="rwi"><use href="#g-coin"/></svg><b>100</b><span class="got"><svg class="i"><use href="#g-check"/></svg></span></div><div class="lvn"><b>10</b></div><div class="rw prem"><svg class="rwi"><use href="#g-pile"/></svg><b>400</b><span class="lkb"><svg class="i"><use href="#g-lock"/></svg></span></div></div><div class="prow done"><div class="rw free"><svg class="rwi"><use href="#g-bulb"/></svg><b>×1</b><span class="got"><svg class="i"><use href="#g-check"/></svg></span></div><div class="lvn"><b>11</b></div><div class="rw prem"><svg class="rwi"><use href="#g-heart"/></svg><b>2h</b><span class="lkb"><svg class="i"><use href="#g-lock"/></svg></span></div></div><div class="prow cur"><div class="rw free"><svg class="rwi"><use href="#g-shuffle"/></svg><b>×1</b></div><div class="lvn"><b>12</b></div><div class="rw prem"><svg class="rwi"><use href="#g-chest"/></svg><b>Chest</b><span class="lkb"><svg class="i"><use href="#g-lock"/></svg></span></div></div><div class="prow "><div class="rw free"><svg class="rwi"><use href="#g-coin"/></svg><b>150</b></div><div class="lvn"><b>13</b></div><div class="rw prem"><svg class="rwi"><use href="#g-magnet"/></svg><b>×3</b><span class="lkb"><svg class="i"><use href="#g-lock"/></svg></span></div></div><div class="prow "><div class="rw free"><svg class="rwi"><use href="#g-freeze"/></svg><b>×1</b></div><div class="lvn"><b>14</b></div><div class="rw prem"><svg class="rwi"><use href="#g-skin"/></svg><b>Skin</b><span class="lkb"><svg class="i"><use href="#g-lock"/></svg></span></div></div><div class="prow "><div class="rw free"><svg class="rwi"><use href="#g-cards"/></svg><b>Pack</b></div><div class="lvn"><b>15</b></div><div class="rw prem"><svg class="rwi"><use href="#g-pile"/></svg><b>1,000</b><span class="lkb"><svg class="i"><use href="#g-lock"/></svg></span></div></div>
+</div>
+<div class="passcta"><div class="btn gold">Unlock Gold · $7.99</div><small>Earn <svg class="tiny"><use href="#g-ticket"/></svg> tickets from every level</small></div></div></div><figcaption>Season pass (30 days): free track for everyone, Gold track paid</figcaption></figure>
+  </div>
+
+  <h2>1. What the reference game shows</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Signal</th><th>What we found</th><th>What it means for us</th></tr>
+    <tr><td>Scale</td><td class="num">50M+ installs · ~4.7★ · ~735K reviews (Google Play)</td><td>The genre is proven and huge. Competition is heavy (dozens of "Goods Sort" clones), so we need a clear twist and strong UA creatives.</td></tr>
+    <tr><td>Monetization</td><td>Ads + IAP. App Store lists Remove Ads ~$5.99, Gold packs, bundles, a Master Pass ~$9.99</td><td>Standard hybrid model works. Copy the structure (remove ads, coins, pass), not the art.</td></tr>
+    <tr><td>Live ops</td><td>Recurring limited-time events (e.g. winter card collection)</td><td>Plan events from launch: cards, races, seasonal themes.</td></tr>
+    <tr><td>Praise</td><td>Generous time limits, boosters and coins easy to earn</td><td>Keep the early game generous. Don't squeeze before level 20.</td></tr>
+    <tr><td>Complaints</td><td>Feeling forced to watch ads or buy boosters to continue; no support or bug-report button</td><td>Rewarded ads are always optional. Add in-game support and a bug report from day one.</td></tr>
+  </table></div>
+
+  <h2>2. Core game design</h2>
+  <div class="grid">
+    <div><h3>Core loop</h3><ul><li>Drag a good from one shelf slot to an empty slot.</li><li>Three identical goods on one shelf front row → they pop.</li><li>When a front row empties, the back layer slides forward.</li><li>Clear every shelf before the timer runs out.</li></ul></div>
+    <div><h3>Obstacles (unlock gradually)</h3><ul><li>Lv 10 · Ice: tap-clear 2 matches nearby to thaw.</li><li>Lv 20 · Chained slot: opens after N matches, or right away with one rewarded ad.</li><li>Lv 35 · Mystery box: hidden good revealed when adjacent pops.</li><li>Lv 50 · Conveyor shelf: items shift each 10s.</li><li>Lv 70 · Sticky jar: needs two clears.</li></ul></div>
+    <div><h3>Boosters</h3><ul><li>💡 Hint: highlights a match.</li><li>🔀 Shuffle: reorders front rows.</li><li>⏱️ Freeze: stops timer for 10s.</li><li>🧲 Magnet: auto-pulls one full set.</li><li>Pre-level: +20s start, Rocket clears 1 shelf.</li></ul></div>
+    <div><h3>Our twist (pick one to test)</h3><ul><li><b>Restock orders:</b> customers ask for specific goods; fulfil orders for bonus stars.</li><li><b>Shop builder meta:</b> stars renovate your own corner shop (decor = retention).</li><li><b>Combo chain:</b> 3 pops within 5s spawns a free Magnet.</li></ul></div>
+  </div>
+  <h3 style="margin-top:16px">Art direction</h3>
+  <p>Soft peach background, light wooden cabinet, and glossy 3D-style goods with no outlines. Colour comes from the products, not the UI. Every brand on the packaging is made up (FIZZO, ZESTA, JUICY, CRUNCH): never real brands. Goods mix groceries, fast food and toys so each level feels varied. Mascot: Pip, a shopping-bag shopkeeper, used on the loading screen, app icon and ads.</p>
+  <h3 style="margin-top:16px">Difficulty curve</h3>
+  <p>Saw-tooth pattern: every 5th level is "Hard" (red node), every 10th "Super hard". Hard levels are where continues get bought, so they should feel tight but fair. Levels 1 to 20 are a tutorial zone with no interstitials and no lives lost.</p>
+
+  <h2>3. Monetization plan</h2>
+  <h3>Ads <span class="tag ad">AD</span></h3>
+  <div class="tablewrap"><table>
+    <tr><th>Format</th><th>Where</th><th>Rules</th><th>Share of ad revenue (target)</th></tr>
+    <tr><td>Rewarded video</td><td>Continue (+30s), triple win coins, unlock a chained slot, free daily coins, refill 1 life, free booster</td><td>Always optional. Cap ~15/day per placement.</td><td class="num">55–65%</td></tr>
+    <tr><td>Interstitial</td><td>After tapping Continue on win/lose screen</td><td>Starts at level 20. Min 3 min between. Never right after a rewarded ad. Never for Remove Ads owners.</td><td class="num">30–40%</td></tr>
+    <tr><td>Banner</td><td>Home map and level select only</td><td>Never during gameplay. Removed with Remove Ads.</td><td class="num">~5%</td></tr>
+  </table></div>
+  <p style="margin-top:10px">Ad stack: AppLovin MAX or Unity LevelPlay mediation with AdMob, Meta, Unity Ads, Mintegral, Liftoff. Use Google UMP for GDPR consent and Apple ATT on iOS.</p>
+
+  <h3 style="margin-top:20px">In-app purchases <span class="tag iap">PAID</span></h3>
+  <div class="tablewrap"><table>
+    <tr><th>Product</th><th>Type</th><th>Contents</th><th>Price</th></tr>
+    <tr><td>Remove Ads</td><td>Non-consumable</td><td>No interstitials or banners (rewarded stays, optional)</td><td class="num">$4.99</td></tr>
+    <tr><td>Remove Ads + Starter</td><td>Non-consumable bundle</td><td>Remove Ads, 2,500 coins, 3× each booster, 1h unlimited lives</td><td class="num">$6.99</td></tr>
+    <tr><td>Starter Pack (one-time, lv 15)</td><td>Consumable</td><td>1,500 coins + 2× each booster</td><td class="num">$1.99</td></tr>
+    <tr><td>Coin ladder</td><td>Consumable</td><td>1,000 / 5,500 / 12,000 / 26,000 / 70,000</td><td class="num">$1.99 / $9.99 / $19.99 / $39.99 / $99.99</td></tr>
+    <tr><td>Booster chest</td><td>Consumable</td><td>5× each booster</td><td class="num">$4.99</td></tr>
+    <tr><td>Pantry Pass Gold</td><td>Season (30 days)</td><td>Premium reward track, exclusive shelf skins</td><td class="num">$7.99</td></tr>
+    <tr><td>Pantry Club</td><td>Auto-renew subscription</td><td>No ads, daily 300 coins, unlimited lives 1h/day, Gold pass included</td><td class="num">$9.99 / month</td></tr>
+    <tr><td>Piggy bank</td><td>Consumable</td><td>Coins pile up as you win; break it to collect</td><td class="num">$2.99</td></tr>
+    <tr><td>Flash offers</td><td>Triggered</td><td>After 3 fails on one level, or 3 days inactive</td><td class="num">$0.99–$4.99</td></tr>
+  </table></div>
+
+  <h3 style="margin-top:20px">Economy</h3>
+  <div class="tablewrap"><table>
+    <tr><th>Item</th><th>Coin cost</th><th>Earn rate</th></tr>
+    <tr><td>Continue +60s</td><td class="num">900, then 1,400, then 1,900</td><td rowspan="3">~40 coins per win, +80 with rewarded triple. A player who never pays earns one continue roughly every 10–12 levels.</td></tr>
+    <tr><td>Each booster</td><td class="num">300–500</td></tr>
+    <tr><td>Life refill (5)</td><td class="num">600</td></tr>
+    <tr><td>Lives</td><td colspan="2">5 max, 1 back every 30 minutes. Lose a life only when you quit or give up.</td></tr>
+  </table></div>
+
+  <h2>4. Live ops &amp; retention</h2>
+  <ul>
+    <li><b>Daily:</b> login gift, daily free rewarded coins, 3 daily missions.</li>
+    <li><b>Weekly:</b> Speed Race (beat 10 levels against 5 players), Treasure Trail streak.</li>
+    <li><b>Monthly:</b> new season pass with a theme (Halloween pantry, holiday bakery).</li>
+    <li><b>Collection:</b> card albums; completing a set gives big rewards. Packs come from levels and IAP.</li>
+    <li><b>Push notifications:</b> lives full, event ending, piggy bank full (max 1/day).</li>
+  </ul>
+
+  <h2>5. Tech stack</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Area</th><th>Choice</th></tr>
+    <tr><td>Engine</td><td>Unity 6 (2D/2.5D), or Cocos Creator for a lighter build</td></tr>
+    <tr><td>Ads</td><td>AppLovin MAX or Unity LevelPlay mediation</td></tr>
+    <tr><td>IAP</td><td>Unity IAP plus RevenueCat for receipt validation and subscription tracking</td></tr>
+    <tr><td>Backend</td><td>Firebase: Remote Config (tune prices, ad caps, difficulty), Analytics, Crashlytics, A/B Testing, cloud save</td></tr>
+    <tr><td>Attribution</td><td>AppsFlyer or Adjust</td></tr>
+    <tr><td>Levels</td><td>JSON level files from an in-house editor, with an auto-solver to check each level is winnable and rate its difficulty</td></tr>
+  </table></div>
+
+  <h2>6. Roadmap</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Phase</th><th>Length</th><th>Deliverables</th></tr>
+    <tr><td>Prototype</td><td class="num">3 weeks</td><td>Core drag-and-match, 20 levels, timer, test the twist with 10 to 20 players</td></tr>
+    <tr><td>Vertical slice</td><td class="num">5 weeks</td><td>Final art style, 4 boosters, 2 obstacles, home map, lives, coins</td></tr>
+    <tr><td>Monetization build</td><td class="num">3 weeks</td><td>Ad mediation, IAP store, Remove Ads, consent flows, analytics events</td></tr>
+    <tr><td>Soft launch</td><td class="num">6–8 weeks</td><td>150 levels. Test markets: Philippines and Canada first, then Australia. Tune D1, D7 and ARPDAU.</td></tr>
+    <tr><td>Global launch</td><td class="num">month 5–6</td><td>300+ levels, season pass, card collection, 2 weekly events, UA scale-up</td></tr>
+    <tr><td>Live ops</td><td>ongoing</td><td>50 new levels every 2 weeks, monthly pass, seasonal events</td></tr>
+  </table></div>
+
+  <h2>7. Target KPIs (soft launch)</h2>
+  <div class="tablewrap"><table>
+    <tr><th>Metric</th><th>Target</th><th>Note</th></tr>
+    <tr><td>D1 / D7 / D30 retention</td><td class="num">40% / 15% / 5%</td><td>Casual sort-puzzle benchmarks</td></tr>
+    <tr><td>Session length</td><td class="num">8–12 min</td><td></td></tr>
+    <tr><td>ARPDAU (Tier 1)</td><td class="num">$0.12–0.20</td><td>Roughly 60% ads / 40% IAP early on</td></tr>
+    <tr><td>Payer conversion</td><td class="num">2–3%</td><td>Remove Ads is usually the first purchase</td></tr>
+    <tr><td>Rewarded views per DAU</td><td class="num">2.5–4</td><td></td></tr>
+    <tr><td>CPI (US, Android)</td><td class="num">&lt; $1.50</td><td>Scale only when D7 ROAS shows a path to payback</td></tr>
+  </table></div>
+
+  <h2>8. Risks</h2>
+  <ul>
+    <li><b>Clone and IP risk:</b> use original name, art, characters and levels. Game mechanics aren't protected, but the look and levels are.</li>
+    <li><b>Ad fatigue:</b> the reference game's top complaint. Keep caps in Remote Config and watch reviews weekly.</li>
+    <li><b>Store policy:</b> no rewarded ads disguised as buttons, clear close buttons, and loot-box style odds shown on card packs.</li>
+    <li><b>Privacy:</b> GDPR/UMP consent, ATT on iOS, no ads personalised for under-13 users (age gate).</li>
+    <li><b>Crowded market:</b> the twist and ad creatives matter more than polish. Test 20+ UA videos before scaling.</li>
+  </ul>
+</div>
+
+</body>
+</html>
