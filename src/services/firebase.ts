@@ -9,6 +9,15 @@ import type { SaveData } from "../meta/economy";
 export type EventParams = Record<string, string | number | boolean>;
 export type SignInProvider = "google" | "apple";
 
+/** Email-code account, so progress can move to another phone. Each call returns an error message or null. */
+export interface EmailAccount {
+  linked(): Promise<string | null>;
+  startLink(email: string): Promise<string | null>;
+  confirmLink(email: string, code: string): Promise<string | null>;
+  startRestore(email: string): Promise<string | null>;
+  confirmRestore(email: string, code: string): Promise<string | null>;
+}
+
 /**
  * Firebase boundary: analytics events, crash reports, remote config and cloud
  * save. The game calls this whether or not Firebase is set up; without it,
@@ -28,6 +37,49 @@ export interface Backend {
   /** Which provider the account is linked to, or null if it's only anonymous. */
   linkedProvider(): Promise<SignInProvider | null>;
   link(provider: SignInProvider): Promise<"linked" | "switched" | "failed">;
+  /** Present when the backend supports email-code accounts. */
+  readonly email?: EmailAccount;
+}
+
+/**
+ * Supabase for data (saves, config, events) plus native Firebase for analytics
+ * and crash reports when its config files are in the app.
+ */
+export class CombinedBackend implements Backend {
+  readonly enabled = true;
+  constructor(
+    private data: Backend,
+    private telemetry: Backend,
+  ) {}
+  get email() {
+    return this.data.email;
+  }
+  log(name: string, params?: EventParams) {
+    this.data.log(name, params);
+    this.telemetry.log(name, params);
+  }
+  reportError(message: string, stack?: string) {
+    this.data.reportError(message, stack);
+    this.telemetry.reportError(message, stack);
+  }
+  fetchConfig() {
+    return this.data.fetchConfig();
+  }
+  loadCloud() {
+    return this.data.loadCloud();
+  }
+  saveCloud(d: SaveData) {
+    return this.data.saveCloud(d);
+  }
+  signInProviders(): SignInProvider[] {
+    return [];
+  }
+  async linkedProvider() {
+    return null;
+  }
+  async link() {
+    return "failed" as const;
+  }
 }
 
 export class NoBackend implements Backend {

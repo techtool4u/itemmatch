@@ -35,7 +35,61 @@ async function linkAccount(app: App, provider: SignInProvider): Promise<void> {
   app.closeModal();
 }
 
+/** Two-step email flow: enter email, get a 6-digit code, enter it. */
+function emailFlow(app: App, mode: "link" | "restore"): void {
+  const acct = app.analytics.email!;
+  const askEmail = () => {
+    const panel = app.modal({
+      title: mode === "link" ? "Save progress" : "Load progress",
+      dismissible: true,
+      body: `<p class="ptxt">${mode === "link" ? "Add your email to keep your progress if you change phones." : "Enter the email you saved your progress with."}</p>
+        <input class="field" id="acct-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">`,
+      buttons: [
+        {
+          label: "Send code",
+          onClick: async () => {
+            const email = panel.querySelector<HTMLInputElement>("#acct-email")!.value.trim();
+            if (!/^\S+@\S+\.\S+$/.test(email)) return app.toast("Please enter a valid email");
+            const err = mode === "link" ? await acct.startLink(email) : await acct.startRestore(email);
+            if (err) app.toast(err);
+            else askCode(email);
+          },
+        },
+      ],
+    });
+  };
+  const askCode = (email: string) => {
+    const panel = app.modal({
+      title: "Enter the code",
+      dismissible: true,
+      body: `<p class="ptxt">We sent a 6-digit code to <b>${email.replace(/</g, "&lt;")}</b>.</p>
+        <input class="field code" id="acct-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456">`,
+      buttons: [
+        {
+          label: "Confirm",
+          onClick: async () => {
+            const code = panel.querySelector<HTMLInputElement>("#acct-code")!.value.replace(/\D/g, "");
+            const err = mode === "link" ? await acct.confirmLink(email, code) : await acct.confirmRestore(email, code);
+            if (err) return app.toast(err);
+            if (mode === "restore") {
+              const cloud = await app.analytics.loadCloud();
+              if (cloud) app.adoptSave(cloud);
+              app.toast(cloud ? "Progress loaded" : "Signed in. No saved progress found yet");
+              app.showHome();
+            } else {
+              app.toast("Progress saved to your email");
+              app.closeModal();
+            }
+          },
+        },
+      ],
+    });
+  };
+  askEmail();
+}
+
 export async function openSettings(app: App): Promise<void> {
+  const emailLinked = app.analytics.email ? await app.analytics.email.linked().catch(() => null) : null;
   const providers = app.analytics.signInProviders();
   const linked = providers.length ? await app.analytics.linkedProvider() : null;
   const label: Record<SignInProvider, string> = { google: "Google", apple: "Apple" };
@@ -47,6 +101,12 @@ export async function openSettings(app: App): Promise<void> {
     body: `<div class="setlist">${row("sound", "speaker", "Sound effects")}${row("music", "note", "Music")}${row("haptics", "vibrate", "Vibration")}</div>`,
     buttons: [
       { label: `${icon("restore", "bti")} Restore purchases`, cls: "btn plainbtn", onClick: () => restorePurchases(app) },
+      ...(app.analytics.email && !emailLinked
+        ? [
+            { label: "Save progress with email", cls: "btn plainbtn", onClick: () => emailFlow(app, "link") },
+            { label: "Load saved progress", cls: "btn plainbtn", onClick: () => emailFlow(app, "restore") },
+          ]
+        : []),
       ...(linked
         ? []
         : providers.map((p) => ({ label: `Save progress with ${label[p]}`, cls: "btn plainbtn", onClick: () => linkAccount(app, p) }))),
@@ -57,7 +117,7 @@ export async function openSettings(app: App): Promise<void> {
   });
   panel.insertAdjacentHTML(
     "beforeend",
-    `<p class="version">${linked ? `Progress saved with ${label[linked]} · ` : app.analytics.enabled ? "Progress backed up on this phone's account · " : ""}Pantry Pop v${__APP_VERSION__}</p>`,
+    `<p class="version">${emailLinked ? `Progress saved to ${emailLinked.replace(/</g, "&lt;")} · ` : linked ? `Progress saved with ${label[linked]} · ` : app.analytics.enabled ? "Progress backed up on this phone's account · " : ""}Pantry Pop v${__APP_VERSION__}</p>`,
   );
   panel.addEventListener("change", (e) => {
     const input = e.target as HTMLInputElement;

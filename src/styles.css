@@ -304,6 +304,10 @@ svg { display: block; overflow: visible; }
 .rwins { text-align: right; font-size: 14px; }
 .side { gap: 16px; }
 
+.field { width: 100%; font: 500 16px system-ui, sans-serif; padding: 12px 14px; border-radius: 12px; border: 2px solid #ecd6c2; background: #fffaf5; color: var(--ink); }
+.field:focus { outline: none; border-color: #4fb0ff; }
+.field.code { text-align: center; letter-spacing: .4em; font-size: 22px; }
+
 /* Test ads and purchases */
 .fake-ad { position: absolute; inset: 0; z-index: 100; background: #15121a; display: grid; place-items: center; padding: 24px; }
 .fake-ad-card { width: 100%; max-width: 320px; background: #fff; border-radius: 20px; padding: 22px 18px; color: #333; text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
