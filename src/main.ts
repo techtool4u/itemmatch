@@ -6,7 +6,8 @@ import { EXTRA_DEFS } from "./art/extra";
 import { SPRITE_DEFS } from "./art/sprites";
 import { MockAdService, type AdService } from "./services/ads";
 import { MockIapService, type IapService } from "./services/iap";
-import { FirebaseBackend, NoBackend } from "./services/firebase";
+import { CombinedBackend, FirebaseBackend, NoBackend } from "./services/firebase";
+import { SUPABASE_KEY, SUPABASE_URL, SupabaseBackend } from "./services/supabase";
 import { AdMobService, RevenueCatService, isNative } from "./services/native";
 import { App } from "./ui/app";
 
@@ -18,7 +19,11 @@ const root = document.getElementById("app")!;
 const native = isNative();
 const ads: AdService = native ? new AdMobService() : new MockAdService(root);
 const iap: IapService = native && RevenueCatService.hasKey() ? new RevenueCatService() : new MockIapService(root);
-// Firebase only when its plugins were built into the app (they need google-services.json / GoogleService-Info.plist).
-const backend = FirebaseBackend.available() ? new FirebaseBackend() : new NoBackend();
+// Supabase holds cloud saves, remote config, events and error reports. Native Firebase
+// (only built in once google-services.json / GoogleService-Info.plist exist) adds
+// Firebase Analytics and Crashlytics on top.
+const supabase = SUPABASE_URL && SUPABASE_KEY ? new SupabaseBackend() : null;
+const firebase = FirebaseBackend.available() ? new FirebaseBackend() : null;
+const backend = supabase && firebase ? new CombinedBackend(supabase, firebase) : (supabase ?? firebase ?? new NoBackend());
 const app = new App(root, ads, iap, native, backend);
 void app.showLoading();
