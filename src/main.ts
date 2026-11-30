@@ -6,6 +6,7 @@ import { EXTRA_DEFS } from "./art/extra";
 import { SPRITE_DEFS } from "./art/sprites";
 import { MockAdService, type AdService } from "./services/ads";
 import { MockIapService, type IapService } from "./services/iap";
+import { FirebaseBackend, NoBackend } from "./services/firebase";
 import { AdMobService, RevenueCatService, isNative } from "./services/native";
 import { App } from "./ui/app";
 
@@ -17,5 +18,7 @@ const root = document.getElementById("app")!;
 const native = isNative();
 const ads: AdService = native ? new AdMobService() : new MockAdService(root);
 const iap: IapService = native && RevenueCatService.hasKey() ? new RevenueCatService() : new MockIapService(root);
-const app = new App(root, ads, iap, native);
+// Firebase only when its plugins were built into the app (they need google-services.json / GoogleService-Info.plist).
+const backend = FirebaseBackend.available() ? new FirebaseBackend() : new NoBackend();
+const app = new App(root, ads, iap, native, backend);
 void app.showLoading();

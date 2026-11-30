@@ -1,8 +1,10 @@
 import { Capacitor } from "@capacitor/core";
-import { AdMob, AdmobConsentStatus, BannerAdPosition, BannerAdSize } from "@capacitor-community/admob";
+import { AdMob, AdmobConsentStatus, BannerAdPosition, BannerAdSize, InterstitialAdPluginEvents, RewardAdPluginEvents } from "@capacitor-community/admob";
+import type { PluginListenerHandle } from "@capacitor/core";
 import { PRODUCT_CATEGORY, Purchases } from "@revenuecat/purchases-capacitor";
+import { CLUB } from "../meta/club";
 import { PRODUCTS, type Product, type RewardedPlacement } from "../meta/config";
-import type { AdService } from "./ads";
+import type { AdService, RewardResult } from "./ads";
 import type { IapService, PurchaseResult } from "./iap";
 
 const platform = Capacitor.getPlatform() as "ios" | "android" | "web";
@@ -23,6 +25,16 @@ function unit(kind: "banner" | "interstitial" | "rewarded"): { adId: string; isT
   const own = env[`VITE_ADMOB_${p}_${kind.toUpperCase()}`] as string | undefined;
   const test = TEST_UNITS[platform === "ios" ? "ios" : "android"][kind];
   return own ? { adId: own, isTesting: false } : { adId: test, isTesting: true };
+}
+
+/** Plugin errors are plain objects; log them readably instead of as "[object Object]". */
+function logAdError(what: string, e: unknown): void {
+  const err = e as { code?: unknown; message?: unknown; errorMessage?: unknown };
+  console.warn(`AdMob ${what} failed: code=${String(err?.code ?? "?")} message=${String(err?.message ?? err?.errorMessage ?? JSON.stringify(e))}`);
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, reject) => window.setTimeout(() => reject({ code: "timeout", message: `no response in ${ms}ms` }), ms))]);
 }
 
 /** AdMob through @capacitor-community/admob, with Google UMP consent and Apple ATT asked before the first ad. */
@@ -49,58 +61,115 @@ export class AdMobService implements AdService {
       void this.preload();
       return consent.canRequestAds;
     } catch (e) {
-      console.warn("AdMob init failed", e);
+      logAdError("init", e);
       return false;
     }
   }
 
   private rewardedLoaded = false;
   private interstitialLoaded = false;
+  private retryMs = 15000;
+  private retryTimer = 0;
 
   private async preload(): Promise<void> {
-    try {
-      if (!this.rewardedLoaded) {
+    let failed = false;
+    if (!this.rewardedLoaded) {
+      try {
         await AdMob.prepareRewardVideoAd(unit("rewarded"));
         this.rewardedLoaded = true;
+      } catch (e) {
+        failed = true;
+        logAdError("rewarded load", e);
       }
-    } catch {
-      /* no fill: try again next time */
     }
-    try {
-      if (!this.interstitialLoaded) {
+    if (!this.interstitialLoaded) {
+      try {
         await AdMob.prepareInterstitial(unit("interstitial"));
         this.interstitialLoaded = true;
+      } catch (e) {
+        failed = true;
+        logAdError("interstitial load", e);
       }
-    } catch {
-      /* no fill */
     }
+    // No fill or no network: try again later, backing off up to 4 minutes.
+    window.clearTimeout(this.retryTimer);
+    if (failed) {
+      this.retryTimer = window.setTimeout(() => void this.preload(), this.retryMs);
+      this.retryMs = Math.min(this.retryMs * 2, 240000);
+    } else this.retryMs = 15000;
   }
 
-  async showRewarded(_placement: RewardedPlacement): Promise<boolean> {
-    if (!(await this.ready)) return false;
-    try {
-      if (!this.rewardedLoaded) await AdMob.prepareRewardVideoAd(unit("rewarded"));
-      this.rewardedLoaded = false;
-      const reward = await AdMob.showRewardVideoAd();
-      return !!reward && reward.amount > 0;
-    } catch {
-      return false;
-    } finally {
-      void this.preload();
+  async showRewarded(_placement: RewardedPlacement): Promise<RewardResult> {
+    if (!(await this.ready)) return "unavailable";
+    if (!this.rewardedLoaded) {
+      try {
+        await withTimeout(AdMob.prepareRewardVideoAd(unit("rewarded")), 8000);
+      } catch (e) {
+        logAdError("rewarded load", e);
+        void this.preload();
+        return "unavailable";
+      }
     }
+    this.rewardedLoaded = false;
+    // The plugin's show call only settles when a reward is earned, so the
+    // outcome comes from the Rewarded / Dismissed / FailedToShow events instead.
+    const result = await new Promise<RewardResult>((resolve) => {
+      let earned = false;
+      let settled = false;
+      const handles: Promise<PluginListenerHandle>[] = [];
+      const finish = (r: RewardResult) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(safety);
+        handles.forEach((h) => void h.then((x) => x.remove()));
+        resolve(r);
+      };
+      handles.push(AdMob.addListener(RewardAdPluginEvents.Rewarded, () => (earned = true)));
+      handles.push(AdMob.addListener(RewardAdPluginEvents.Dismissed, () => finish(earned ? "earned" : "closed")));
+      handles.push(
+        AdMob.addListener(RewardAdPluginEvents.FailedToShow, (e) => {
+          logAdError("rewarded show", e);
+          finish("unavailable");
+        }),
+      );
+      // If no event ever arrives, don't leave the game waiting.
+      const safety = window.setTimeout(() => finish(earned ? "earned" : "unavailable"), 180000);
+      AdMob.showRewardVideoAd()
+        .then((r) => {
+          if (r && r.amount > 0) earned = true;
+        })
+        .catch((e) => {
+          logAdError("rewarded show", e);
+          finish("unavailable");
+        });
+    });
+    void this.preload();
+    return result;
   }
 
   async showInterstitial(_placement: string): Promise<void> {
-    if (!(await this.ready)) return;
-    try {
-      if (!this.interstitialLoaded) await AdMob.prepareInterstitial(unit("interstitial"));
-      this.interstitialLoaded = false;
-      await AdMob.showInterstitial();
-    } catch {
-      /* skip silently: the player never waits on a failed ad */
-    } finally {
+    if (!(await this.ready) || !this.interstitialLoaded) {
       void this.preload();
+      return;
     }
+    this.interstitialLoaded = false;
+    // Wait until the ad is closed so the next screen appears after it, not under it.
+    await new Promise<void>((resolve) => {
+      const handles: Promise<PluginListenerHandle>[] = [];
+      const finish = () => {
+        window.clearTimeout(safety);
+        handles.forEach((h) => void h.then((x) => x.remove()));
+        resolve();
+      };
+      handles.push(AdMob.addListener(InterstitialAdPluginEvents.Dismissed, finish));
+      handles.push(AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, finish));
+      const safety = window.setTimeout(finish, 120000);
+      AdMob.showInterstitial().catch((e) => {
+        logAdError("interstitial show", e);
+        finish();
+      });
+    });
+    void this.preload();
   }
 
   showBanner(): void {
@@ -153,11 +222,15 @@ export class RevenueCatService implements IapService {
     try {
       const apiKey = (platform === "ios" ? env.VITE_REVENUECAT_IOS_KEY : env.VITE_REVENUECAT_ANDROID_KEY) as string;
       await Purchases.configure({ apiKey });
-      const { products } = await Purchases.getProducts({
-        productIdentifiers: PRODUCTS.map((p) => p.id),
+      const one = await Purchases.getProducts({
+        productIdentifiers: PRODUCTS.filter((p) => p.type !== "subscription").map((p) => p.id),
         type: PRODUCT_CATEGORY.NON_SUBSCRIPTION,
       });
-      for (const p of products) {
+      const subs = await Purchases.getProducts({
+        productIdentifiers: PRODUCTS.filter((p) => p.type === "subscription").map((p) => p.id),
+        type: PRODUCT_CATEGORY.SUBSCRIPTION,
+      });
+      for (const p of [...one.products, ...subs.products]) {
         this.prices.set(p.identifier, p.priceString);
         this.store.set(p.identifier, p);
       }
@@ -184,6 +257,29 @@ export class RevenueCatService implements IapService {
     } catch (e) {
       const cancelled = !!(e as { userCancelled?: boolean }).userCancelled;
       return { ok: false, reason: cancelled ? "cancelled" : "failed" };
+    }
+  }
+
+  async subscriptionExpiry(): Promise<number | null> {
+    if (!(await this.configured)) return null;
+    try {
+      const { customerInfo } = await Purchases.getCustomerInfo();
+      const ent = customerInfo.entitlements.active[CLUB.entitlement];
+      if (!ent) return 0;
+      // Lifetime-style entitlements have no expiry; treat as a long period.
+      return ent.expirationDate ? Date.parse(ent.expirationDate) : Date.now() + 365 * 86400000;
+    } catch {
+      return null;
+    }
+  }
+
+  async manageUrl(): Promise<string | null> {
+    if (!(await this.configured)) return null;
+    try {
+      const { customerInfo } = await Purchases.getCustomerInfo();
+      return customerInfo.managementURL;
+    } catch {
+      return null;
     }
   }
 

@@ -11,6 +11,10 @@ export interface IapService {
   products(): Product[];
   purchase(id: string): Promise<PurchaseResult>;
   restore(): Promise<string[]>;
+  /** When the Pantry Club subscription ends, per the store. null means the store can't say (test store). */
+  subscriptionExpiry(): Promise<number | null>;
+  /** The store's page for managing or cancelling subscriptions. */
+  manageUrl(): Promise<string | null>;
 }
 
 /** Test store for development: confirms in a sheet, never charges. */
@@ -28,7 +32,7 @@ export class MockIapService implements IapService {
       const el = document.createElement("div");
       el.className = "fake-ad";
       el.innerHTML = `<div class="fake-ad-card"><span class="adt">TEST PURCHASE</span><b>${product.title}</b>
-        <p>${product.description || "Coins pack"}</p><p class="muted">${product.price} · no money is charged in test mode</p>
+        <p>${product.description || "Coins pack"}</p><p class="muted">${product.price}${product.type === "subscription" ? " / month" : ""} · no money is charged in test mode</p>
         <button class="btn green iap-buy">Buy</button><button class="linkbtn iap-cancel">Cancel</button></div>`;
       this.root.appendChild(el);
       const done = (r: PurchaseResult) => {
@@ -42,5 +46,13 @@ export class MockIapService implements IapService {
 
   async restore(): Promise<string[]> {
     return [];
+  }
+
+  async subscriptionExpiry(): Promise<number | null> {
+    return null;
+  }
+
+  async manageUrl(): Promise<string | null> {
+    return null;
   }
 }

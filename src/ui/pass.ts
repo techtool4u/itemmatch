@@ -1,3 +1,4 @@
+import { clubActive } from "../meta/club";
 import { BOOSTERS } from "../meta/config";
 import { grant } from "../meta/economy";
 import { PASS, canClaim, currentPass, markClaimed, seasonEndsIn, tierReached, tierRewards, type PassReward } from "../meta/pass";
@@ -30,7 +31,7 @@ export function openPass(app: App): void {
   };
 
   const render = () => {
-    const p = currentPass(app.data.pass, app.now());
+    const p = currentPass(app.data.pass, app.now(), clubActive(app.data.club, app.now()));
     const reached = tierReached(p);
     const days = Math.max(1, Math.ceil(seasonEndsIn(app.now()) / 86400000));
     const intoTier = p.tickets - reached * PASS.ticketsPerTier;
@@ -71,7 +72,7 @@ export function openPass(app: App): void {
       const tier = Number(n);
       const reward = tierRewards(tier)[track];
       const ok = app.update((s) => {
-        const p = currentPass(s.pass, app.now());
+        const p = currentPass(s.pass, app.now(), clubActive(s.club, app.now()));
         if (!canClaim(p, tier, track)) return null;
         return { ...grant({ ...s, pass: markClaimed(p, tier, track) }, reward, app.now()) };
       });

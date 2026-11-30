@@ -5,9 +5,12 @@ import type { RewardedPlacement } from "../meta/config";
  * Production: an AdMob (or AppLovin MAX) implementation via a Capacitor plugin,
  * with Google UMP consent and Apple ATT handled before the first request.
  */
+/** How a rewarded ad ended. Only "earned" pays out. */
+export type RewardResult = "earned" | "closed" | "unavailable";
+
 export interface AdService {
-  /** Resolves true only if the player watched to the end and earned the reward. */
-  showRewarded(placement: RewardedPlacement): Promise<boolean>;
+  /** Always resolves, even when the ad fails to load or the player closes it early. */
+  showRewarded(placement: RewardedPlacement): Promise<RewardResult>;
   showInterstitial(placement: string): Promise<void>;
   showBanner(): void;
   hideBanner(): void;
@@ -19,8 +22,8 @@ export interface AdService {
 export class MockAdService implements AdService {
   constructor(private root: HTMLElement, private seconds = 3) {}
 
-  showRewarded(placement: RewardedPlacement): Promise<boolean> {
-    return this.fakeAd(`Rewarded test ad · ${placement.replace("_", " ")}`, true);
+  async showRewarded(placement: RewardedPlacement): Promise<RewardResult> {
+    return (await this.fakeAd(`Rewarded test ad · ${placement.replace("_", " ")}`, true)) ? "earned" : "closed";
   }
 
   async showInterstitial(placement: string): Promise<void> {
