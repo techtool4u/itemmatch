@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyMove, isStuck, isWon, itemCount, legalMoves } from "../src/core/board";
+import { applyMove, isStuck, isWon, itemCount, legalMoves, rotateConveyors } from "../src/core/board";
 import { magnet, shuffleFronts } from "../src/core/boosters";
 import { buildLevel, levelSpec } from "../src/core/levels";
 import { createRng } from "../src/core/rng";
@@ -57,8 +57,8 @@ describe("levels", () => {
     expect(buildLevel(7).board).toEqual(buildLevel(7).board);
   });
 
-  it("builds a provably solvable layout for levels 1 to 60", () => {
-    for (let level = 1; level <= 60; level++) {
+  it("builds a provably solvable layout for levels 1 to 80", () => {
+    for (let level = 1; level <= 80; level++) {
       const { board, spec, solution } = buildLevel(level);
       expect(itemCount(board)).toBe(spec.triples * 3);
       // Replaying the stored solution must clear the board.
@@ -66,7 +66,7 @@ describe("levels", () => {
       expect(isWon(end)).toBe(true);
       expect(board.shelves.filter((s) => s.lock > 0).length).toBe(spec.locked);
     }
-  }, 60000);
+  }, 120000);
 
   it("follows the plan's curve: chains from level 20, every 5th level hard", () => {
     expect(levelSpec(19).locked).toBe(0);
@@ -74,6 +74,52 @@ describe("levels", () => {
     expect(levelSpec(15).hard).toBe(true);
     expect(levelSpec(16).hard).toBe(false);
     expect(levelSpec(1).seconds).toBeGreaterThanOrEqual(60);
+  });
+});
+
+describe("obstacles", () => {
+  it("ice stops a good from moving but it still matches in place", () => {
+    const board: Board = { shelves: [
+      { rows: [["a", "a", null]], lock: 0 },
+      { rows: [["a", "b", null]], lock: 0, ice: [2, 0, 0] },
+    ] };
+    expect(() => applyMove(board, { from: { shelf: 1, slot: 0 }, to: { shelf: 0, slot: 2 } })).toThrow();
+    const iceMatch: Board = { shelves: [
+      { rows: [["a", "b", null]], lock: 0 },
+      { rows: [["a", "a", null]], lock: 0, ice: [2, 0, 0] },
+    ] };
+    const res = applyMove(iceMatch, { from: { shelf: 0, slot: 0 }, to: { shelf: 1, slot: 2 } });
+    expect(res.matched).toEqual([1]);
+    expect(res.board.shelves[1].ice).toBeUndefined();
+  });
+
+  it("ice thaws after two matches anywhere", () => {
+    let board: Board = { shelves: [
+      { rows: [["a", "a", null], ["b", "b", null]], lock: 0 },
+      { rows: [["a", "b", null]], lock: 0 },
+      { rows: [["c", "d", "e"]], lock: 0, ice: [2, 0, 0] },
+    ] };
+    board = applyMove(board, { from: { shelf: 1, slot: 0 }, to: { shelf: 0, slot: 2 } }).board;
+    expect(board.shelves[2].ice).toEqual([1, 0, 0]);
+    board = applyMove(board, { from: { shelf: 1, slot: 1 }, to: { shelf: 0, slot: 2 } }).board;
+    expect(board.shelves[2].ice).toBeUndefined();
+  });
+
+  it("conveyors shift the front row and carry ice along", () => {
+    const board: Board = { shelves: [{ rows: [["a", "b", null]], lock: 0, conveyor: true, ice: [1, 0, 0] }] };
+    const next = rotateConveyors(board)!;
+    expect(next.shelves[0].rows[0]).toEqual([null, "a", "b"]);
+    expect(next.shelves[0].ice).toEqual([0, 1, 0]);
+    expect(rotateConveyors({ shelves: [{ rows: [["a", null, null]], lock: 0 }] })).toBeNull();
+  });
+
+  it("introduces obstacles on schedule", () => {
+    expect([9, 10].map((l) => levelSpec(l).ice)).toEqual([0, 2]);
+    expect([34, 35].map((l) => levelSpec(l).mystery)).toEqual([0, 2]);
+    expect([49, 50].map((l) => levelSpec(l).conveyor)).toEqual([0, 1]);
+    expect(buildLevel(12).board.shelves.some((s) => s.ice)).toBe(true);
+    expect(buildLevel(55).board.shelves.some((s) => s.conveyor)).toBe(true);
+    expect(buildLevel(40).board.shelves.some((s) => s.mystery)).toBe(true);
   });
 });
 

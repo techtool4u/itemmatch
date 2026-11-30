@@ -1,15 +1,16 @@
-import { cloneBoard, emptyRow, front, isOpen, settle } from "./board";
+import { cloneBoard, countMatch, front, isFrozen, isOpen, settle } from "./board";
 import { shuffle, type Rng } from "./rng";
 import type { Board, ItemId, MoveResult } from "./types";
 
-/** Shuffle: mix the goods across the front rows of open shelves. Empty slots stay empty. */
+/** Shuffle: mix the movable goods across the front rows of open shelves. Empty and frozen slots stay put. */
 export function shuffleFronts(board: Board, rng: Rng): MoveResult {
   const next = cloneBoard(board);
   const open = next.shelves.filter(isOpen);
-  const items = open.flatMap((s) => front(s).filter((x): x is ItemId => x !== null));
+  const movable = (s: (typeof open)[number], i: number) => s.rows[0][i] !== null && !isFrozen(s, i);
+  const items = open.flatMap((s) => front(s).filter((x, i): x is ItemId => x !== null && movable(s, i)));
   const mixed = shuffle(rng, items);
   let k = 0;
-  for (const s of open) s.rows[0] = s.rows[0].map((x) => (x === null ? null : mixed[k++]));
+  for (const s of open) s.rows[0] = s.rows[0].map((x, i) => (movable(s, i) ? mixed[k++] : x));
   return { board: next, ...settle(next) };
 }
 
@@ -52,18 +53,13 @@ export function magnet(board: Board): MoveResult | null {
       for (let c = 0; c < row.length && left > 0; c++)
         if (row[c] === kind) {
           row[c] = null;
+          if (r === 0 && s.ice) s.ice[c] = 0;
           left--;
         }
     }
   const res = settle(next);
-  // The magnet clear is a match too: tick chained shelves once.
-  const unlocked = [...res.unlocked];
-  next.shelves.forEach((s, j) => {
-    if (s.lock > 0) {
-      s.lock--;
-      if (s.lock === 0) unlocked.push(j);
-    }
-  });
+  // The magnet clear is a match too: it ticks chains and ice once.
+  const unlocked = [...res.unlocked, ...countMatch(next)];
   const after = settle(next);
   // Rows emptied deep in a shelf (not the front) are removed so they never slide forward blank.
   for (const s of next.shelves) s.rows = s.rows.filter((row, i) => i === 0 || row.some((x) => x !== null));
@@ -80,4 +76,3 @@ function s0Empty(board: Board): boolean {
   return board.shelves.some((s) => s.rows.length > 1 && s.rows[0].every((x) => x === null));
 }
 
-export { emptyRow };

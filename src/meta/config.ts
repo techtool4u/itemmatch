@@ -34,6 +34,9 @@ export interface ProductContents {
   removeAds?: boolean;
   boosters?: Partial<Record<BoosterId, number>>;
   unlimitedLivesMinutes?: number;
+  cardPacks?: number;
+  /** Unlocks the Gold track of the current Pantry Pass season. */
+  passGold?: boolean;
 }
 
 export interface Product {
@@ -81,5 +84,13 @@ export const PRODUCTS: Product[] = [
   { id: "coins_1000", title: "1,000 coins", description: "", price: "$1.99", type: "consumable", contents: { coins: 1000 } },
   { id: "coins_5500", title: "5,500 coins", description: "+10%", price: "$9.99", type: "consumable", tag: "POPULAR", contents: { coins: 5500 } },
   { id: "coins_12000", title: "12,000 coins", description: "+20%", price: "$19.99", type: "consumable", contents: { coins: 12000 } },
+  {
+    id: "pass_gold",
+    title: "Pantry Pass Gold",
+    description: "Unlock the Gold reward track for this month's season",
+    price: "$7.99",
+    type: "consumable",
+    contents: { passGold: true },
+  },
   { id: "booster_chest", title: "Booster Chest", description: "5 of every booster", price: "$4.99", type: "consumable", contents: { boosters: all(5) } },
 ];

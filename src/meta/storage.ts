@@ -8,7 +8,17 @@ export function load(now: number): SaveData {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       const data = JSON.parse(raw) as SaveData;
-      if (data.version === 1) return { ...newSave(now), ...data };
+      if (data.version === 1) {
+        const fresh = newSave(now);
+        // Older saves lack newer fields; fill them in so updates never lose progress.
+        return {
+          ...fresh,
+          ...data,
+          pass: { ...fresh.pass, ...data.pass },
+          cards: { ...fresh.cards, ...data.cards },
+          settings: { ...fresh.settings, ...data.settings },
+        };
+      }
     }
   } catch {
     /* storage blocked or corrupt: start fresh */

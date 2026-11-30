@@ -9,6 +9,12 @@ export interface Shelf {
   rows: Row[];
   /** Matches still needed before a chained shelf opens. 0 means open. */
   lock: number;
+  /** Ice on each front slot: matches still needed to thaw. A frozen good can't move but can still be matched in place. */
+  ice?: number[];
+  /** Mystery shelf: the rows waiting behind the front are hidden. */
+  mystery?: boolean;
+  /** Conveyor shelf: the front row shifts one slot every few seconds. */
+  conveyor?: boolean;
 }
 
 export interface Board {
