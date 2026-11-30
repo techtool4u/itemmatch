@@ -57,6 +57,17 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx cap sync ios
+      # Swift Package Manager on hosted runners sometimes trips over its own
+      # artifact cache ("already exists in file system"); start clean and retry once.
+      - name: Resolve Swift packages
+        run: |
+          rm -rf ~/Library/Caches/org.swift.swiftpm/artifacts
+          for i in 1 2; do
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -resolvePackageDependencies && exit 0
+            rm -rf ~/Library/Caches/org.swift.swiftpm/artifacts ~/Library/Developer/Xcode/DerivedData
+            sleep 10
+          done
+          exit 1
       - run: >
           xcodebuild -project ios/App/App.xcodeproj -scheme App
           -sdk iphonesimulator -configuration Debug
