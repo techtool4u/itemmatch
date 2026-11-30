@@ -1,10 +1,10 @@
 # Pantry Pop
 
-A goods-sorting puzzle game for mobile. Drag goods between shelf slots, line up three of the same item to clear them, and empty the cabinet before the timer runs out. Free to play, earning from rewarded and interstitial ads plus in-app purchases.
+A goods-sorting puzzle game for iOS and Android. Drag goods between shelf slots, line up three of the same item to clear them, and empty the cabinet before the timer runs out. Free to play, earning from rewarded, interstitial and banner ads plus in-app purchases.
 
 ![Game screen mockups](docs/screenshots/all-screens.png)
 
-## Play it
+## Play it in a browser
 
 ```bash
 npm install
@@ -14,55 +14,99 @@ npm install
 npm run dev
 ```
 
-Open the printed address on your phone or in a browser's phone view. Add `?level=25` to the address to jump to a level (handy for testing chained shelves, which start at level 20).
-
-Other commands:
+Open the printed address on your phone or in a browser's phone view. Add `?level=25` to the address to jump to a level. In the browser, ads and purchases are test versions that never charge or contact an ad network.
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Unit tests for the rules, level generator, economy and ad rules |
+| `npm test` | Unit tests: rules, obstacles, level generator, economy, ad rules, season pass, cards |
 | `npm run typecheck` | TypeScript check |
-| `npm run build` | Production build in `dist/` |
+| `npm run build` | Production web build in `dist/` |
 
-## What works
+## What's in the game
 
-- **Core puzzle:** shelves with 3 front slots and rows waiting behind. Drag (or tap, then tap) a good onto an empty slot or a shelf. Three of a kind clears, and the next row slides forward.
-- **Levels:** generated from the level number, so everyone gets the same layout. Every level is checked by a built-in solver before it's used, so every level can be won. The difficulty curve follows the plan: more shelves and deeper rows over time, every 5th level is hard, chained shelves from level 20.
-- **Obstacles:** chained shelves that open after a number of matches, or straight away with one rewarded ad.
+- **Core puzzle:** shelves with 3 front slots and rows waiting behind. Drag (or tap, then tap) a good onto an empty slot. Three of a kind clears and the next row slides forward.
+- **Levels:** built from the level number, so everyone gets the same layout. A solver proves every level can be won before it's used. Every 5th level is hard.
+- **Obstacles, introduced one at a time:**
+  - Level 10, ice: a frozen good can't move but can still be matched in place. It thaws after 2 matches anywhere.
+  - Level 20, chains: the shelf opens after a number of matches, or straight away for one rewarded ad.
+  - Level 35, mystery shelves: the waiting rows are hidden behind "?" boxes.
+  - Level 50, conveyors: the front row shifts one slot every 6 seconds.
 - **Boosters:** Hint, Shuffle, Freeze (10 seconds) and Magnet (clears a set). With none left, buy 3 for coins or watch an ad for 1.
-- **Lose states:** out of time (watch an ad for +30s, pay coins for +60s at rising prices, or give up) and no space left (magnet or give up).
+- **Lose states:** out of time (ad for +30s, coins for +60s at rising prices, or give up) and no space left (magnet or give up).
 - **Economy:** coins, 5 lives that regrow every 30 minutes, stars per level, all saved on the device.
-- **Ads (test mode):** rewarded ads with daily caps per placement, interstitials only from level 20 and at most one per 3 minutes, a banner on the home screen only, and none of these for Remove Ads owners.
-- **Shop (test mode):** Remove Ads + Starter bundle, Remove Ads, Starter Pack (one time), three coin packs, Booster Chest, free coins for an ad, restore purchases.
+- **Pantry Pass:** a monthly season of 30 tiers. Each win earns 1 ticket plus your stars; 5 tickets fill a tier. A free track for everyone, and a Gold track unlocked by the `pass_gold` purchase, including tiers already reached.
+- **Card collection:** 4 albums of 6 cards. Every 5th win earns a pack of 3 cards, and the pass gives more. Duplicates turn into coins, finished albums pay out, and drop odds are shown in the album (store rules require this for random packs). Packs can't be bought.
+- **Sound and vibration:** sound effects and a soft music loop generated in code (no audio files), plus vibration through the native Haptics plugin. Each can be switched off in Settings.
+- **Ads:** rewarded ads (optional, capped per placement per day), interstitials only from level 20 and at most one per 3 minutes, a banner on the home screen only. Remove Ads turns off interstitials and banners.
+- **Shop:** No Ads + Starter bundle, Remove Ads, Starter Pack (one time), coin packs, Booster Chest, free coins for an ad, Restore purchases.
 
-Test ads and test purchases never touch the network or charge money. They show a placeholder screen instead.
+## Phone apps (Capacitor)
+
+The game is wrapped as native apps with Capacitor. The `android/` and `ios/` folders are the native projects.
+
+```bash
+npm run build
+```
+
+```bash
+npx cap sync
+```
+
+Then open the native project:
+
+```bash
+npx cap open android
+```
+
+```bash
+npx cap open ios
+```
+
+Android Studio builds the Android app. Xcode, on a Mac, builds the iOS app.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the tests and builds an Android debug APK and an iOS simulator build on every push to `main` and on pull requests. The APK is attached to each run as a download.
+
+### What you need to set up before a store release
+
+The code is ready, but these need your own accounts:
+
+1. **App id:** change `appId` in `capacitor.config.ts` (now `com.techtool4u.pantrypop`) to your own before the first upload. It can't change later.
+2. **AdMob** (admob.google.com): create the app for each platform and three ad units (banner, interstitial, rewarded). Put the app ids in `android/app/src/main/AndroidManifest.xml` and `ios/App/App/Info.plist` (both now hold Google's public test ids). Put the ad unit ids in `.env.production` (see `.env.example`). Until then, phones show Google's test ads, which never pay out.
+3. **RevenueCat** (revenuecat.com): connect App Store Connect and Google Play, create the products below in both stores, and put the public SDK keys in `.env.production`. Without a key, the app uses the test store.
+
+| Product id | Type | Price |
+| --- | --- | --- |
+| `remove_ads_starter` | Non-consumable | $6.99 |
+| `remove_ads` | Non-consumable | $4.99 |
+| `starter_pack` | Consumable (one time in game) | $1.99 |
+| `coins_1000` / `coins_5500` / `coins_12000` | Consumable | $1.99 / $9.99 / $19.99 |
+| `booster_chest` | Consumable | $4.99 |
+| `pass_gold` | Consumable (one season) | $7.99 |
+
+4. **Signing:** a release keystore for Google Play, and an Apple Developer account with signing set up in Xcode.
+5. **Store listings:** screenshots, a privacy policy URL, the age rating, and the data-safety and privacy-label answers (AdMob collects device identifiers for ads).
 
 ## Code layout
 
 | Path | What's in it |
 | --- | --- |
-| `src/core/` | Pure game rules: board and moves, level generator, solver, boosters. No browser code, fully unit-tested. |
-| `src/meta/` | Prices, caps and product catalogue (`config.ts`), coins, lives and rewards (`economy.ts`), ad rules (`adPolicy.ts`), saving. |
-| `src/services/` | `AdService` and `IapService` interfaces with test versions. The real SDKs plug in here. |
-| `src/ui/` | Screens: loading, home, gameplay, popups and shop. |
-| `src/art/sprites.ts` | All goods, icons and the mascot as SVG. Generated by `tools/export_art.py` from `tools/mockup_art.py`. All brands are made up. |
+| `src/core/` | Pure game rules: board, moves, obstacles, level generator, solver, boosters. No browser code. |
+| `src/meta/` | Prices, caps and products (`config.ts`), coins and lives (`economy.ts`), ad rules, season pass, cards, saving. |
+| `src/services/` | `AdService` and `IapService` with test versions (`ads.ts`, `iap.ts`), AdMob and RevenueCat versions (`native.ts`), sound and vibration (`feedback.ts`). |
+| `src/ui/` | Screens: loading, home, gameplay, shop, pass, album, settings. |
+| `src/art/` | All goods, icons and the mascot as SVG. All brands are made up. |
+| `resources/` | App icon and splash source images. |
+| `android/`, `ios/` | Native projects. |
 | `docs/` | Game plan and screen mockups. |
 
-## Engine choice
+## Not included yet
 
-The plan's tech stack suggests Unity. This first version is TypeScript and Vite instead: it runs in any browser, can be built and tested in the cloud, and reuses the mockup art directly. It ships to the App Store and Google Play by wrapping it with Capacitor. If the game later needs heavier 3D effects, the rules in `src/core/` port cleanly to C#.
-
-## Next steps
-
-1. Wrap with Capacitor for iOS and Android builds.
-2. Replace `MockAdService` with AdMob (or AppLovin MAX) mediation, plus Google UMP consent and Apple ATT.
-3. Replace `MockIapService` with RevenueCat, register the product ids from `src/meta/config.ts` in both stores, and validate receipts on the server.
-4. Firebase: Remote Config for `CONFIG`, Analytics events, Crashlytics, cloud save.
-5. Season pass, card collection and weekly race (shown as "soon" on the home screen).
-6. Sound, haptics, and more obstacles (ice, mystery box, conveyor).
+- Firebase (Remote Config, Analytics, Crashlytics, cloud save) from the plan's tech stack.
+- The weekly race event.
+- The Pantry Club subscription.
 
 ## Game plan
 
-The full plan is in [`docs/game-plan.html`](docs/game-plan.html): research on the reference game, design, art direction, monetization, economy, live ops, roadmap, KPIs and risks.
+The full plan is in [`docs/game-plan.html`](docs/game-plan.html).
 
 All names, characters, art and levels must be original. Never use real brands on packaging.

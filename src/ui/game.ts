@@ -1,12 +1,18 @@
-import { applyMove, canDrop, canPick, cloneBoard, firstEmptySlot, front, isOpen, isStuck, isWon, settle } from "../core/board";
+import { applyMove, canDrop, canPick, cloneBoard, firstEmptySlot, front, isFrozen, isOpen, isStuck, isWon, rotateConveyors, settle } from "../core/board";
 import { magnet, shuffleFronts } from "../core/boosters";
 import { buildLevel, type Level } from "../core/levels";
 import { bestMove } from "../core/solver";
 import type { Board, Move, MoveResult, SlotRef } from "../core/types";
 import { BOOSTERS, CONFIG, type BoosterId } from "../meta/config";
+import { CARD_RULES } from "../meta/cards";
 import { completeLevel, continueCost, loseLife, spendCoins, starsFor, useBooster } from "../meta/economy";
+import { ticketsForWin } from "../meta/pass";
+import { revealPack } from "./cards";
 import type { App } from "./app";
 import { el, fmtClock, fmtNum, icon, wait } from "./dom";
+
+/** How often conveyor shelves shift their front row. */
+const BELT_MS = 6000;
 
 const BOOSTER_ICON: Record<BoosterId, string> = { hint: "bulb", shuffle: "shuffle", freeze: "freeze", magnet: "magnet" };
 
@@ -29,6 +35,7 @@ export class GameScreen {
   private ended = false;
   private busy = false;
   private continues = 0;
+  private nextBelt = 0;
   private selected: SlotRef | null = null;
   private drag: Drag | null = null;
   private cab!: HTMLElement;
@@ -45,6 +52,7 @@ export class GameScreen {
     this.secondsLeft = this.level.spec.seconds;
     this.render();
     this.lastTick = performance.now();
+    this.nextBelt = this.lastTick + BELT_MS;
     this.raf = requestAnimationFrame(this.tick);
     if (levelNo === 1) window.setTimeout(() => this.app.toast("Drag goods to match 3 of a kind!"), 300);
   }
@@ -99,9 +107,13 @@ export class GameScreen {
         const waiting = shelf.rows.length - 1;
         const locked = !isOpen(shelf);
         const sel = (slot: number) => (this.selected && this.selected.shelf === i && this.selected.slot === slot ? " selected" : "");
-        return `<div class="comp${locked ? " lk" : ""}${matching.includes(i) ? " matching" : ""}" data-shelf="${i}">
-          <div class="bk">${(back ?? [null, null, null]).map((x) => `<span>${x ? icon(x) : ""}</span>`).join("")}</div>
-          <div class="fr">${fr.map((x, slot) => `<span class="slot${sel(slot)}" data-slot="${slot}">${x ? icon(x) : ""}</span>`).join("")}</div>
+        const ice = (slot: number) => (isFrozen(shelf, slot) && fr[slot] ? `<i class="ice"><b>${shelf.ice![slot]}</b></i>` : "");
+        // Mystery shelves hide what waits behind the front row.
+        const backItem = (x: string | null) => (x ? icon(shelf.mystery ? "box" : x) : "");
+        return `<div class="comp${locked ? " lk" : ""}${shelf.conveyor ? " belt" : ""}${shelf.mystery ? " mystery" : ""}${matching.includes(i) ? " matching" : ""}" data-shelf="${i}">
+          <div class="bk">${(back ?? [null, null, null]).map((x) => `<span>${backItem(x)}</span>`).join("")}</div>
+          <div class="fr">${fr.map((x, slot) => `<span class="slot${sel(slot)}${isFrozen(shelf, slot) ? " frozen" : ""}" data-slot="${slot}">${x ? icon(x) : ""}${ice(slot)}</span>`).join("")}</div>
+          ${shelf.conveyor && !locked ? `<span class="beltmark">${icon("play", "tiny")}${icon("play", "tiny")}</span>` : ""}
           ${waiting > 1 ? `<span class="rowsleft">+${waiting}</span>` : ""}
           ${locked ? `<div class="locked">${chains()}<div class="padl">${icon("lock", "pli")}<b>${shelf.lock}</b></div><button class="adpill"><span>AD</span>${icon("play", "tiny")} Unlock</button></div>` : ""}
         </div>`;
@@ -140,6 +152,18 @@ export class GameScreen {
         this.outOfTime();
       }
     }
+    if (t >= this.nextBelt) {
+      this.nextBelt = t + BELT_MS;
+      if (!this.app.modalOpen && !this.busy && !this.drag && !frozen) {
+        const moved = rotateConveyors(this.board);
+        if (moved) {
+          this.board = moved;
+          this.selected = null;
+          this.renderBoard();
+          this.cab.querySelectorAll(".comp.belt .fr").forEach((f) => f.classList.add("slide"));
+        }
+      }
+    }
     const b = this.timerEl.querySelector("b")!;
     b.textContent = fmtClock(this.secondsLeft);
     this.timerEl.classList.toggle("low", this.secondsLeft <= 10);
@@ -169,6 +193,11 @@ export class GameScreen {
         this.tryMove({ from, to: target });
         return;
       }
+    }
+    if (slot && isFrozen(this.board.shelves[slot.shelf], slot.slot)) {
+      this.app.fx("nope", "warning");
+      this.app.toast("Frozen! Make 2 matches to thaw it");
+      return;
     }
     if (!slot || !canPick(this.board, slot)) {
       if (this.selected) {
@@ -202,6 +231,7 @@ export class GameScreen {
       this.root.appendChild(d.ghost);
       this.slotEl(d.from).classList.add("lifted");
       this.selected = null;
+      this.app.fx("pick", "light");
     }
     if (d.moved) d.ghost.style.transform = `translate(${dx}px, ${dy - 14}px) scale(1.15)`;
   };
@@ -212,13 +242,17 @@ export class GameScreen {
     this.endDrag();
     if (!d.moved) {
       this.selected = d.from;
+      this.app.fx("pick", "light");
       this.renderBoard();
       return;
     }
     const { slot, shelf } = this.refAt(e.clientX, e.clientY);
     const target = this.dropTarget(slot, shelf);
     if (target) this.tryMove({ from: d.from, to: target });
-    else this.renderBoard();
+    else {
+      this.app.fx("nope");
+      this.renderBoard();
+    }
   };
 
   private onCancel = () => {
@@ -268,6 +302,8 @@ export class GameScreen {
   }
 
   private async commit(res: MoveResult, preview?: Board): Promise<void> {
+    if (res.matched.length) this.app.fx("match", "medium");
+    else if (preview) this.app.fx("drop");
     if (res.matched.length && preview) {
       this.busy = true;
       this.renderBoard(preview, res.matched);
@@ -276,7 +312,10 @@ export class GameScreen {
     }
     this.board = res.board;
     this.renderBoard();
-    if (res.unlocked.length) this.app.toast("Shelf unlocked!");
+    if (res.unlocked.length) {
+      this.app.fx("unlock", "success");
+      this.app.toast("Shelf unlocked!");
+    }
     if (isWon(this.board)) this.win();
     else if (isStuck(this.board)) this.stuck();
   }
@@ -346,14 +385,22 @@ export class GameScreen {
   private win(): void {
     this.ended = true;
     const stars = starsFor(this.secondsLeft, this.level.spec.seconds);
-    this.app.update((s) => completeLevel(s, this.levelNo, stars));
+    const packsBefore = this.app.data.cards.packs;
+    this.app.update((s) => completeLevel(s, this.levelNo, stars, Date.now()));
+    const newPack = this.app.data.cards.packs > packsBefore;
+    const meter = newPack ? CARD_RULES.winsPerPack : this.app.data.cards.winsTowardPack;
+    this.app.fx("win", "success");
     let watched = false;
     const starIcons = [1, 2, 3].map((n) => icon(n <= stars ? "star" : "star0", `st s${n}`)).join("");
     const panel = this.app.modal({
       title: `Level ${this.levelNo} complete!`,
       cls: "wp",
-      body: `<div class="starsrow">${starIcons}</div><div class="reward">${icon("coin", "rc")}<b>+${CONFIG.rewards.winCoins}</b></div>`,
+      body: `<div class="starsrow">${starIcons}</div><div class="reward">${icon("coin", "rc")}<b>+${CONFIG.rewards.winCoins}</b></div>
+        <div class="prog"><span>${icon("ticket", "pi")}Pass</span><div class="bar"><i style="width:100%"></i></div><b>+${ticketsForWin(stars)}</b></div>
+        <div class="prog"><span>${icon("cards", "pi")}Cards</span><div class="bar"><i class="pink" style="width:${(meter / CARD_RULES.winsPerPack) * 100}%"></i></div><b>${meter}/${CARD_RULES.winsPerPack}</b></div>
+        ${newPack ? `<p class="ptxt packearned">${icon("cards", "tiny")} You earned a card pack!</p>` : ""}`,
       buttons: [
+        ...(newPack ? [{ label: `${icon("cards", "bti")} Open card pack`, cls: "btn gold", onClick: () => revealPack(this.app, () => this.app.showHome()) }] : []),
         {
           label: `${icon("play", "bti")} Triple it · ${icon("coin", "bti")} ${CONFIG.rewards.winCoins * CONFIG.rewards.tripleMultiplier}`,
           cls: "btn purple",
@@ -387,6 +434,7 @@ export class GameScreen {
   };
 
   private outOfTime(): void {
+    this.app.fx("lose", "warning");
     const cost = continueCost(this.continues);
     const left = this.board.shelves.reduce((n, s) => n + s.rows.flat().filter(Boolean).length, 0);
     this.app.modal({
@@ -422,6 +470,7 @@ export class GameScreen {
   }
 
   private stuck(): void {
+    this.app.fx("lose", "warning");
     this.app.modal({
       title: "No space left!",
       tone: "red",

@@ -55,8 +55,8 @@ describe("coins, boosters and products", () => {
   });
 
   it("pays 40 coins per win, unlocks the next level, keeps best stars", () => {
-    let s = completeLevel(newSave(T0), 1, 3);
-    s = completeLevel(s, 1, 1);
+    let s = completeLevel(newSave(T0), 1, 3, T0);
+    s = completeLevel(s, 1, 1, T0);
     expect(s.level).toBe(2);
     expect(s.stars[1]).toBe(3);
     expect(s.coins).toBe(CONFIG.startingCoins + 80);

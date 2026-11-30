@@ -1,4 +1,12 @@
+import { addWin, newCards, type CardState } from "./cards";
 import { BOOSTERS, CONFIG, type BoosterId, type ProductContents, type RewardedPlacement } from "./config";
+import { currentPass, newPass, ticketsForWin, type PassState } from "./pass";
+
+export interface Settings {
+  sound: boolean;
+  music: boolean;
+  haptics: boolean;
+}
 
 export interface SaveData {
   version: 1;
@@ -16,6 +24,9 @@ export interface SaveData {
   rewardedDay: string;
   rewardedCounts: Partial<Record<RewardedPlacement, number>>;
   stars: Record<number, number>;
+  pass: PassState;
+  cards: CardState;
+  settings: Settings;
 }
 
 export function newSave(now: number): SaveData {
@@ -33,6 +44,9 @@ export function newSave(now: number): SaveData {
     rewardedDay: "",
     rewardedCounts: {},
     stars: {},
+    pass: newPass(now),
+    cards: newCards(),
+    settings: { sound: true, music: true, haptics: true },
   };
 }
 
@@ -85,11 +99,14 @@ export function useBooster(s: SaveData, id: BoosterId): SaveData | null {
 export function grant(s: SaveData, c: ProductContents, now: number): SaveData {
   const boosters = { ...s.boosters };
   for (const id of BOOSTERS) boosters[id] += c.boosters?.[id] ?? 0;
+  const pass = currentPass(s.pass, now);
   return {
     ...s,
     coins: s.coins + (c.coins ?? 0),
     removeAds: s.removeAds || !!c.removeAds,
     boosters,
+    pass: c.passGold ? { ...pass, gold: true } : pass,
+    cards: c.cardPacks ? { ...s.cards, packs: s.cards.packs + c.cardPacks } : s.cards,
     unlimitedLivesUntil: c.unlimitedLivesMinutes
       ? Math.max(now, s.unlimitedLivesUntil) + c.unlimitedLivesMinutes * 60 * 1000
       : s.unlimitedLivesUntil,
@@ -102,12 +119,16 @@ export function starsFor(secondsLeft: number, total: number): number {
   return f > 0.5 ? 3 : f > 0.25 ? 2 : 1;
 }
 
-export function completeLevel(s: SaveData, level: number, stars: number): SaveData {
+/** A win pays coins, unlocks the next level, earns pass tickets and moves the card pack meter. */
+export function completeLevel(s: SaveData, level: number, stars: number, now: number): SaveData {
+  const pass = currentPass(s.pass, now);
   return {
     ...s,
     level: Math.max(s.level, level + 1),
     coins: s.coins + CONFIG.rewards.winCoins,
     stars: { ...s.stars, [level]: Math.max(stars, s.stars[level] ?? 0) },
+    pass: { ...pass, tickets: pass.tickets + ticketsForWin(stars) },
+    cards: addWin(s.cards),
   };
 }
 

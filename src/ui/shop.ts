@@ -2,6 +2,7 @@ import { CONFIG, type Product } from "../meta/config";
 import { grant } from "../meta/economy";
 import type { App } from "./app";
 import { el, fmtNum, icon } from "./dom";
+import { restorePurchases } from "./settings";
 
 const art: Record<string, string> = {
   remove_ads: "noads",
@@ -21,6 +22,7 @@ async function buy(app: App, p: Product, refresh: () => void): Promise<void> {
   const r = await app.iap.purchase(p.id);
   if (!r.ok) return;
   app.update((s) => ({ ...grant(s, p.contents, app.now()), ownedProducts: [...new Set([...s.ownedProducts, p.id])] }));
+  app.fx("coin", "success");
   app.toast(`${p.title} added!`);
   refresh();
 }
@@ -76,8 +78,8 @@ export function openShop(app: App): void {
       await app.freeCoins();
       render();
     } else if (act === "restore") {
-      const ids = await app.iap.restore();
-      app.toast(ids.length ? "Purchases restored" : "Nothing to restore");
+      await restorePurchases(app);
+      render();
     }
   });
   wrap.addEventListener("click", (e) => e.target === wrap && close());

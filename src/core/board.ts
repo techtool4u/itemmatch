@@ -2,7 +2,17 @@ import type { Board, ItemId, Move, MoveResult, Row, Shelf, SlotRef } from "./typ
 import { SLOTS } from "./types";
 
 export function cloneBoard(board: Board): Board {
-  return { shelves: board.shelves.map((s) => ({ lock: s.lock, rows: s.rows.map((r) => r.slice()) })) };
+  return {
+    shelves: board.shelves.map((s) => ({
+      ...s,
+      rows: s.rows.map((r) => r.slice()),
+      ...(s.ice ? { ice: s.ice.slice() } : {}),
+    })),
+  };
+}
+
+export function isFrozen(shelf: Shelf, slot: number): boolean {
+  return (shelf.ice?.[slot] ?? 0) > 0;
 }
 
 export function emptyRow(): Row {
@@ -42,7 +52,23 @@ function advance(shelf: Shelf): boolean {
     shelf.rows.shift();
     moved = true;
   }
+  // Ice belongs to the row it was placed on; a new front row arrives unfrozen.
+  if (moved) delete shelf.ice;
   return moved;
+}
+
+/** Every match anywhere counts toward chained shelves and thaws ice by one. */
+function tickObstacles(board: Board, unlocked: number[]): void {
+  board.shelves.forEach((other, j) => {
+    if (other.lock > 0) {
+      other.lock -= 1;
+      if (other.lock === 0) unlocked.push(j);
+    }
+    if (other.ice) {
+      other.ice = other.ice.map((n) => Math.max(0, n - 1));
+      if (other.ice.every((n) => n === 0)) delete other.ice;
+    }
+  });
 }
 
 /**
@@ -61,14 +87,10 @@ export function settle(board: Board): Omit<MoveResult, "board"> {
       if (!isOpen(shelf)) return;
       if (isTriple(front(shelf))) {
         shelf.rows[0] = emptyRow();
+        delete shelf.ice;
         matched.push(i);
         changed = true;
-        board.shelves.forEach((other, j) => {
-          if (other.lock > 0) {
-            other.lock -= 1;
-            if (other.lock === 0) unlocked.push(j);
-          }
-        });
+        tickObstacles(board, unlocked);
       }
       if (advance(shelf)) {
         advanced.push(i);
@@ -81,7 +103,7 @@ export function settle(board: Board): Omit<MoveResult, "board"> {
 
 export function canPick(board: Board, ref: SlotRef): boolean {
   const shelf = board.shelves[ref.shelf];
-  return !!shelf && isOpen(shelf) && front(shelf)[ref.slot] != null;
+  return !!shelf && isOpen(shelf) && front(shelf)[ref.slot] != null && !isFrozen(shelf, ref.slot);
 }
 
 export function canDrop(board: Board, ref: SlotRef): boolean {
@@ -109,7 +131,10 @@ export function legalMoves(board: Board): Move[] {
   const drops: SlotRef[] = [];
   board.shelves.forEach((shelf, i) => {
     if (!isOpen(shelf)) return;
-    front(shelf).forEach((x, slot) => (x === null ? drops : picks).push({ shelf: i, slot }));
+    front(shelf).forEach((x, slot) => {
+      if (x === null) drops.push({ shelf: i, slot });
+      else if (!isFrozen(shelf, slot)) picks.push({ shelf: i, slot });
+    });
   });
   const moves: Move[] = [];
   for (const from of picks) for (const to of drops) if (from.shelf !== to.shelf) moves.push({ from, to });
@@ -127,4 +152,24 @@ export function firstEmptySlot(board: Board, shelf: number): number {
   const s = board.shelves[shelf];
   if (!s || !isOpen(s)) return -1;
   return front(s).findIndex((x) => x === null);
+}
+
+/** Conveyor tick: shift the front row of every open conveyor shelf one slot to the right. Ice moves with its good. */
+export function rotateConveyors(board: Board): Board | null {
+  if (!board.shelves.some((s) => s.conveyor && isOpen(s))) return null;
+  const next = cloneBoard(board);
+  for (const s of next.shelves) {
+    if (!s.conveyor || !isOpen(s)) continue;
+    const r = s.rows[0];
+    s.rows[0] = [r[r.length - 1], ...r.slice(0, -1)];
+    if (s.ice) s.ice = [s.ice[s.ice.length - 1], ...s.ice.slice(0, -1)];
+  }
+  return next;
+}
+
+/** Thaw used when the player matches through a booster, so it counts like a match. */
+export function countMatch(board: Board): number[] {
+  const unlocked: number[] = [];
+  tickObstacles(board, unlocked);
+  return unlocked;
 }

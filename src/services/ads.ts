@@ -11,6 +11,8 @@ export interface AdService {
   showInterstitial(placement: string): Promise<void>;
   showBanner(): void;
   hideBanner(): void;
+  /** Re-open the consent form (GDPR), where the network supports it. */
+  showPrivacyOptions?(): Promise<void>;
 }
 
 /** Test ads for development: a fake full-screen ad with a countdown. No network calls. */

@@ -13,20 +13,29 @@ export interface LevelSpec {
   kinds: number;
   locked: number;
   lockMatches: number;
+  /** Frozen goods on front rows (from level 10). */
+  ice: number;
+  /** Shelves whose waiting rows are hidden (from level 35). */
+  mystery: number;
+  /** Shelves whose front row shifts every few seconds (from level 50). */
+  conveyor: number;
   seconds: number;
   hard: boolean;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
-/** Difficulty curve from the game plan: saw-tooth, every 5th level hard, chains from level 20. */
+/**
+ * Difficulty curve from the game plan: saw-tooth, every 5th level hard.
+ * Obstacles arrive one at a time: ice at 10, chains at 20, mystery shelves at 35, conveyors at 50.
+ */
 export function levelSpec(level: number): LevelSpec {
   const L = Math.max(1, Math.floor(level));
   if (L === 1) {
-    return { level: 1, shelves: 3, depth: 1, triples: 2, kinds: 2, locked: 0, lockMatches: 0, seconds: 90, hard: false };
+    return { level: 1, shelves: 3, depth: 1, triples: 2, kinds: 2, locked: 0, lockMatches: 0, ice: 0, mystery: 0, conveyor: 0, seconds: 90, hard: false };
   }
   if (L === 2) {
-    return { level: 2, shelves: 4, depth: 2, triples: 5, kinds: 4, locked: 0, lockMatches: 0, seconds: 90, hard: false };
+    return { level: 2, shelves: 4, depth: 2, triples: 5, kinds: 4, locked: 0, lockMatches: 0, ice: 0, mystery: 0, conveyor: 0, seconds: 90, hard: false };
   }
   const shelves = clamp(4 + Math.floor((L - 2) / 4) * 2, 4, 12);
   const depth = clamp(2 + Math.floor(L / 6), 2, 4);
@@ -37,9 +46,12 @@ export function levelSpec(level: number): LevelSpec {
   const hard = L % 5 === 0;
   const locked = L >= 40 ? 2 : L >= 20 ? 1 : 0;
   const lockMatches = 3 + Math.floor(L / 25);
+  const ice = L >= 10 ? clamp(2 + Math.floor((L - 10) / 10), 2, Math.min(5, shelves - 1)) : 0;
+  const mystery = L >= 35 ? (L >= 60 ? 3 : 2) : 0;
+  const conveyor = L >= 50 ? (L >= 70 ? 2 : 1) : 0;
   const base = clamp(Math.round(triples * 3 * 2.6 + 25), 60, 300);
   const seconds = Math.round(hard ? base * (L % 10 === 0 ? 0.75 : 0.85) : base);
-  return { level: L, shelves, depth, triples, kinds, locked, lockMatches, seconds, hard };
+  return { level: L, shelves, depth, triples, kinds, locked, lockMatches, ice, mystery, conveyor, seconds, hard };
 }
 
 function layout(spec: LevelSpec, rng: Rng): Board {
@@ -79,6 +91,24 @@ function layout(spec: LevelSpec, rng: Rng): Board {
   return board;
 }
 
+/** Place ice, mystery and conveyor shelves. Runs after the board has settled. */
+function addObstacles(board: Board, spec: LevelSpec, rng: Rng): void {
+  const open = board.shelves.map((s, i) => ({ s, i })).filter(({ s }) => s.lock === 0);
+  // Ice: at most one frozen good per shelf, only on filled front slots, thaws after 2 matches.
+  let ice = spec.ice;
+  for (const { s } of shuffle(rng, open)) {
+    if (ice <= 0) break;
+    const filled = s.rows[0].map((x, c) => (x !== null ? c : -1)).filter((c) => c >= 0);
+    if (filled.length < 2) continue;
+    const c = filled[Math.floor(rng() * filled.length)];
+    s.ice = [0, 0, 0];
+    s.ice[c] = 2;
+    ice--;
+  }
+  for (const { s } of shuffle(rng, open.filter(({ s }) => s.rows.length > 1)).slice(0, spec.mystery)) s.mystery = true;
+  for (const { s } of shuffle(rng, open.filter(({ s }) => !s.ice)).slice(0, spec.conveyor)) s.conveyor = true;
+}
+
 /** No row should start as a ready-made triple, and empty front rows slide forward. */
 function hasFreeTriple(board: Board): boolean {
   if (board.shelves.some((s) => s.rows.some((r) => r[0] !== null && r.every((x) => x === r[0])))) return true;
@@ -105,6 +135,7 @@ export function buildLevel(level: number): Level {
     const rng = createRng(level * 7919 + attempt * 104729);
     const board = layout(spec, rng);
     if (hasFreeTriple(board)) continue;
+    addObstacles(board, spec, rng);
     const path = solve(board, createRng(attempt + 1));
     if (path) return { spec, board, par: path.length, solution: path };
   }
