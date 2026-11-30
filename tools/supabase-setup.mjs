@@ -1,5 +1,7 @@
 // Apply supabase/migrations/*.sql and the email-code templates to the Supabase project.
-// Usage: SUPABASE_ACCESS_TOKEN=sbp_... node tools/supabase-setup.mjs
+// Usage: SUPABASE_ACCESS_TOKEN=sbp_... node tools/supabase-setup.mjs [--email-templates]
+// Auth emails are shared by every app in a Supabase project, so templates are
+// only changed with --email-templates (don't use it on a project another app relies on).
 // The token is a personal access token from https://supabase.com/dashboard/account/tokens.
 import { readdirSync, readFileSync } from "node:fs";
 
@@ -23,6 +25,10 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
   if (!r.ok) process.exit(1);
 }
 
+if (!process.argv.includes("--email-templates")) {
+  console.log("skipped auth email templates (pass --email-templates to set them)");
+  process.exit(0);
+}
 // The game asks players for a 6-digit code instead of a link, which wouldn't open the app.
 const code = (what) =>
   `<h2>Pantry Pop</h2><p>Your code to ${what}:</p><p style="font-size:28px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p><p>It expires in an hour. If you didn't ask for this, you can ignore this email.</p>`;

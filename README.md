@@ -99,13 +99,32 @@ In RevenueCat, create an entitlement called `club` and attach `club_monthly` to 
 6. **Signing:** a release keystore for Google Play, and an Apple Developer account with signing set up in Xcode.
 7. **Store listings:** screenshots, a privacy policy URL, the age rating, and the data-safety and privacy-label answers (AdMob collects device identifiers for ads).
 
+## Backend (Supabase)
+
+Cloud saves, remote config, analytics events and error reports live in the Supabase project `zbxqwaxggpdjsysrqnjv` (named "carpool"). The game's tables all start with `itemSort_`, so they sit alongside the carpool tables without touching them:
+
+| Table | What's in it | Who can do what with the app's publishable key |
+| --- | --- | --- |
+| `itemSort_saves` | One cloud save per player (JSON), with level and time | Each player reads and writes only their own row |
+| `itemSort_config` | Remote config. The `game_config` row holds JSON overrides for `CONFIG` in `src/meta/config.ts` | Anyone can read; only you change it (SQL editor or dashboard) |
+| `itemSort_events` | Analytics events (level start/complete/fail, boosters, ads, purchases, race, club) | Players can add their own; nobody can read them through the app |
+| `itemSort_errors` | Error reports from the game | Same as events |
+
+The schema and security rules are in `supabase/migrations/`. To apply them to a project: `SUPABASE_ACCESS_TOKEN=sbp_... node tools/supabase-setup.mjs`.
+
+- **Accounts:** every player gets an anonymous account on first launch. In Settings they can add an email ("Save progress with email") and later load that progress on another phone ("Load saved progress"), each confirmed with a 6-digit code.
+- **Email codes need a template change.** Supabase sends the code only if the Magic Link and Change Email Address templates include `{{ .Token }}`. Those templates are shared by every app in the project, and they're currently set up for the carpool app, so they weren't changed. Either add a line like `Or enter this code: {{ .Token }}` to both templates (Authentication → Emails), or move the game to its own Supabase project and run the setup script with `--email-templates`. Supabase's built-in email sender also only allows a few emails per hour, so set up your own SMTP before launch.
+- **Changing game numbers without an update:** in the SQL editor, for example `update "itemSort_config" set value = '{"rewards":{"winCoins":50}}' where key = 'game_config';`. Unknown keys and wrong types are ignored.
+- **Firebase is optional now.** If you add Firebase config files later, Firebase Analytics and Crashlytics run alongside Supabase.
+- To point the game at a different project, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+
 ## Code layout
 
 | Path | What's in it |
 | --- | --- |
 | `src/core/` | Pure game rules: board, moves, obstacles, level generator, solver, boosters. No browser code. |
 | `src/meta/` | Prices, caps and products (`config.ts`), coins and lives (`economy.ts`), ad rules, season pass, cards, saving. |
-| `src/services/` | `AdService` and `IapService` with test versions (`ads.ts`, `iap.ts`), AdMob and RevenueCat versions (`native.ts`), Firebase (`firebase.ts`), sound and vibration (`feedback.ts`). |
+| `src/services/` | `AdService` and `IapService` with test versions (`ads.ts`, `iap.ts`), AdMob and RevenueCat versions (`native.ts`), Supabase (`supabase.ts`), Firebase (`firebase.ts`), sound and vibration (`feedback.ts`). |
 | `src/ui/` | Screens: loading, home, gameplay, shop, pass, album, settings. |
 | `src/art/` | All goods, icons and the mascot as SVG. All brands are made up. |
 | `resources/` | App icon and splash source images. |
